@@ -63,7 +63,8 @@ label{font-weight:600}
 .mode p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
 .mode .glyph{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--teal-soft)}
 .mode .glyph svg{width:26px;height:26px}
-.hero-foot{margin-top:30px;display:flex;gap:10px}
+.hero-foot{margin-top:30px;display:flex;gap:10px;position:relative;z-index:1}
+.hero-foot .btn.ghost{background:#fffdf8d9;backdrop-filter:blur(3px)}
 
 /* ---------- panels / setup / lobby ---------- */
 .screen-center{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
@@ -923,7 +924,8 @@ function actionButtonsHTML(){
 function trayHTML(){
   const vs=viewSeat();
   if(vs===null){
-    const msg=ROLE==='remote'?'Connecting to your seat…':(G.seats.some(s=>s.kind==='remote')?'Players see their own cards on their phones.':'Hands stay private — the pass screen reveals them.');
+    const allRemote=G.seats.every(s=>s.kind==='remote');
+    const msg=ROLE==='remote'?'Connecting to your seat…':(allRemote?'Players see their own cards on their phones.':'Hands stay private — phones and the pass screen reveal them.');
     return `<div class="watch-note">${msg}</div>`;
   }
   const p=G.players[vs];
@@ -1353,7 +1355,10 @@ function renderHostLobby(){
   };
   $$('[data-table]').forEach(b=>b.onclick=()=>{const i=+b.dataset.table;LOBBY.seats[i].kind='table';pushLobby();renderAll()});
   $$('[data-open]').forEach(b=>b.onclick=()=>{const i=+b.dataset.open;LOBBY.seats[i].kind='open';LOBBY.seats[i].tid=null;delete TOKENS[i];pushLobby();renderAll()});
-  $$('[data-name]').forEach(inp=>inp.onchange=()=>{LOBBY.seats[+inp.dataset.name].name=inp.value.trim().slice(0,18)||('Player '+(+inp.dataset.name+1));pushLobby()});
+  $$('[data-name]').forEach(inp=>{
+    inp.oninput=()=>{LOBBY.seats[+inp.dataset.name].name=inp.value.trim().slice(0,18)||('Player '+(+inp.dataset.name+1))};
+    inp.onchange=()=>pushLobby();
+  });
   $('#start').onclick=()=>{
     revealedSeat=null;openKey=null;
     hostStart($('#coach').checked);
@@ -1394,6 +1399,8 @@ function renderJoin(){
     </div>`).join('')}</div>
     <p><button class="btn ghost" id="back">Leave</button></p>
     </section></div>`;
+    const jn=$('#jname');
+    if(jn)jn.oninput=()=>{try{localStorage.setItem('hh-name',jn.value.trim().slice(0,18))}catch(e){}};
     $$('[data-claim]').forEach(b=>b.onclick=()=>{
       const nm=($('#jname').value.trim()||'Player').slice(0,18);
       try{localStorage.setItem('hh-name',nm)}catch(e){}
@@ -1406,7 +1413,7 @@ function renderJoin(){
 }
 
 /* ---------- boot ---------- */
-window.__hh={get G(){return G},set G(v){G=v},get move(){return move},set move(v){move=v},get ROLE(){return ROLE},set ROLE(v){ROLE=v},makeTiles,valid68,newGame,apply,act,legalSettlement,legalRoad,roadLen,rewards,produce,totalVP,publicVP,bankRate,renderAll,renderGame,hostRoom,joinRoom,mqttClient,closeModal,actorSeat,playableDev};
+window.__hh={get G(){return G},set G(v){G=v},get move(){return move},set move(v){move=v},get ROLE(){return ROLE},set ROLE(v){ROLE=v},makeTiles,valid68,newGame,apply,act,legalSettlement,legalRoad,roadLen,rewards,produce,totalVP,publicVP,bankRate,renderAll,renderGame,hostRoom,joinRoom,mqttClient,closeModal,actorSeat,playableDev,postApply,broadcast};
 (function boot(){
   const h=location.hash.match(/^#([A-HJ-NP-Z2-9]{5})$/i);
   if(h){UI.screen='join';joinRoom(h[1]);return}
