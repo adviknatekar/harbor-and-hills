@@ -263,7 +263,7 @@ const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mq
 function brokerForCode(code){let h=0;for(const c of code)h=(h*31+c.charCodeAt(0))>>>0;return BROKERS[h%BROKERS.length]}
 function mqttClient({url,onMessage,onStatus}){
   const enc=new TextEncoder(),dec=new TextDecoder();
-  let ws=null,alive=false,closed=false,buf=new Uint8Array(0),subs=[],pid=1,pingT=null,retryT=null;
+  let ws=null,alive=false,closed=false,buf=new Uint8Array(0),subs=[],pid=1,pingT=null,retryT=null,lastRx=0;
   const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d)}while(n);return o};
   const mstr=s=>{const b=enc.encode(s);const o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o};
   const cat=parts=>{let L=0;for(const p of parts)L+=p.length;const o=new Uint8Array(L);let at=0;for(const p of parts){o.set(p,at);at+=p.length}return o};
@@ -275,7 +275,7 @@ function mqttClient({url,onMessage,onStatus}){
     ws.binaryType='arraybuffer';
     const to=setTimeout(()=>{if(!alive){try{ws.close()}catch(e){}}},7000);
     ws.onopen=()=>{const id='hh-'+randCode(9).toLowerCase();send(0x10,cat([mstr('MQTT'),new Uint8Array([4,2,0,60]),mstr(id)]))};
-    ws.onmessage=ev=>{buf=cat([buf,new Uint8Array(ev.data)]);parse(to)};
+    ws.onmessage=ev=>{lastRx=Date.now();buf=cat([buf,new Uint8Array(ev.data)]);parse(to)};
     ws.onclose=()=>{clearTimeout(to);fail()};
     ws.onerror=()=>{};
   }
@@ -300,10 +300,15 @@ function mqttClient({url,onMessage,onStatus}){
       buf=buf.slice(pos+len);
       if(type===2){ // CONNACK
         if(body[1]!==0)return fail();
-        alive=true;clearTimeout(to);
+        alive=true;clearTimeout(to);lastRx=Date.now();
         subs.forEach(sendSub);flush();
         onStatus&&onStatus('on');
-        clearInterval(pingT);pingT=setInterval(()=>send(0xC0,new Uint8Array(0)),20000);
+        clearInterval(pingT);
+        pingT=setInterval(()=>{
+          // zombie watchdog: broker answers every ping; 3 silent cycles = dead socket
+          if(Date.now()-lastRx>65000){try{ws.close()}catch(e){}return fail()}
+          send(0xC0,new Uint8Array(0));
+        },20000);
       }else if(type===3){ // PUBLISH (qos0)
         const tl=(body[0]<<8)|body[1],topic=dec.decode(body.slice(2,2+tl)),payload=body.slice(2+tl);
         if(payload.length)try{onMessage(topic,dec.decode(payload))}catch(e){}
@@ -701,6 +706,7 @@ function apply(seat,a){
 function pubState(){
   const {deck,...rest}=G;
   return JSON.stringify({...rest,
+    acked:ACKS,
     deckCount:G.deck.length,
     players:G.players.map(p=>({name:p.name,color:p.color,knights:p.knights,roads:p.roads,settles:p.settles,cities:p.cities,resCount:sum(p.res),devCount:p.dev.length})),
   });
@@ -714,24 +720,37 @@ function broadcast(){
 }
 function saveGame(){
   if(ROLE==='remote'||!G)return;
-  try{localStorage.setItem('hh-save',JSON.stringify({G,ROLE,ROOM,tokens:LOBBY&&LOBBY.tokens}))}catch(e){}
+  try{localStorage.setItem('hh-save',JSON.stringify({G,ROLE,ROOM,tokens:LOBBY&&LOBBY.tokens,acks:ACKS}))}catch(e){}
 }
 function postApply(){saveGame();broadcast();renderAll()}
 function act(a,seatOverride){
   if(ROLE==='remote'){
-    NET.publish(tp()+'/act',JSON.stringify({seat:MYSEAT,token:TOKEN,a}));
+    // reliable-ish delivery: resend until the host's state broadcast acks this id
+    if(PENDING)clearTimeout(PENDING.t);
+    const id='a'+randCode(10);
+    PENDING={id,msg:JSON.stringify({seat:MYSEAT,token:TOKEN,id,a}),tries:0,t:null};
+    sendPending();
     return;
   }
   const seat=seatOverride!==undefined?seatOverride:actorSeat();
   if(apply(seat,a)!==false)postApply();
   else renderAll();
 }
+function sendPending(){
+  if(!PENDING||!NET)return;
+  NET.publish(tp()+'/act',PENDING.msg);
+  PENDING.tries++;
+  if(PENDING.tries<8)PENDING.t=setTimeout(sendPending,2200);
+  else{PENDING=null;toast('Couldn’t reach the table — reconnecting. Try that again in a moment.');NET.kick()}
+}
 /* ================= room orchestration ================= */
 let TOKENS={};       // host: seat index -> full client token
+let ACKS={};         // host: token prefix -> last processed action id (dedup + client ack)
+let PENDING=null;    // remote: action awaiting host acknowledgement (resent until acked)
 let CONN='off';      // broker connection status for status dot
 
 function hostRoom(n){
-  ROLE='host';ROOM=randCode(5);TOKENS={};G=null;
+  ROLE='host';ROOM=randCode(5);TOKENS={};ACKS={};PENDING=null;G=null;
   LOBBY={n,seats:[...Array(n)].map((_,i)=>({name:'Player '+(i+1),kind:'open',tid:null})),started:false};
   startHostNet();
   renderAll();
@@ -757,34 +776,41 @@ function startHostNet(){
 function pushLobby(){
   if(!NET)return;
   if(G)broadcast();
-  else NET.publish(tp()+'/pub',JSON.stringify({phase:'lobby',lobby:{n:LOBBY.n,seats:LOBBY.seats}}),true);
+  else NET.publish(tp()+'/pub',JSON.stringify({phase:'lobby',lobby:{n:LOBBY.n,seats:LOBBY.seats},acked:ACKS}),true);
 }
 function hostMsg(topic,payload){
   if(topic!==tp()+'/act')return;
   let m;try{m=JSON.parse(payload)}catch(e){return}
-  if(!m||!m.a)return;
+  if(!m||!m.a||typeof m.token!=='string')return;
+  const tid=m.token.slice(0,8);
+  // duplicate (client resend): don't reapply — but re-broadcast, their state update may have been lost
+  if(m.id&&ACKS[tid]===m.id){pushLobby();return}
+  const mark=()=>{if(m.id)ACKS[tid]=m.id}; // processed, valid or not — stops the resend loop
   if(m.a.type==='claim'){
-    if(!LOBBY||LOBBY.started)return;
+    if(!LOBBY||LOBBY.started){mark();pushLobby();return}
     let s=LOBBY.seats[m.a.seat];
-    if(!s)return;
-    // idempotent re-claim by same token (client refresh)
-    if(s.kind==='remote'&&s.tid!==String(m.token).slice(0,8))return;
-    if(s.kind==='table')return;
-    s.kind='remote';s.name=String(m.a.name||'Player').slice(0,18)||'Player';s.tid=String(m.token).slice(0,8);
-    TOKENS[m.a.seat]=m.token;
-    pushLobby();renderAll();
+    const dup=s&&s.kind==='remote'&&s.tid===tid; // idempotent re-claim (client refresh)
+    if(s&&s.kind==='open'||dup){
+      s.kind='remote';s.name=String(m.a.name||'Player').slice(0,18)||'Player';s.tid=tid;
+      TOKENS[m.a.seat]=m.token;
+    }
+    mark();pushLobby();renderAll();
     return;
   }
   if(m.a.type==='release'){
-    if(!LOBBY||LOBBY.started)return;
-    let s=LOBBY.seats[m.a.seat];
-    if(s&&s.kind==='remote'&&s.tid===String(m.token).slice(0,8)){s.kind='open';s.tid=null;delete TOKENS[m.a.seat];pushLobby();renderAll()}
+    if(LOBBY&&!LOBBY.started){
+      let s=LOBBY.seats[m.a.seat];
+      if(s&&s.kind==='remote'&&s.tid===tid){s.kind='open';s.tid=null;delete TOKENS[m.a.seat]}
+    }
+    mark();pushLobby();renderAll();
     return;
   }
   // in-game actions: token must match claimed seat
   if(!G)return;
-  if(G.seats[m.seat]&&G.seats[m.seat].kind==='remote'&&TOKENS[m.seat]===m.token&&typeof m.seat==='number'){
+  if(typeof m.seat==='number'&&G.seats[m.seat]&&G.seats[m.seat].kind==='remote'&&TOKENS[m.seat]===m.token){
+    mark();
     if(apply(m.seat,m.a)!==false)postApply();
+    else broadcast(); // rejected: still push state so the client sees the ack + truth
   }
 }
 function hostStart(coach){
@@ -808,6 +834,7 @@ function joinRoom(code,rejoinToken){
 function clientMsg(topic,payload){
   let m;try{m=JSON.parse(payload)}catch(e){return}
   if(topic===tp()+'/pub'){
+    if(PENDING&&m.acked&&m.acked[TOKEN.slice(0,8)]===PENDING.id){clearTimeout(PENDING.t);PENDING=null}
     G=m;
     if(G.phase!=='lobby'&&G.seats){
       let mine=G.seats.findIndex(s=>s.tid===TOKEN.slice(0,8));
@@ -824,7 +851,7 @@ function mergePriv(){
   if(p){p.res=PRIV.res;p.dev=PRIV.dev;p.newDev=PRIV.newDev;p.vpDev=PRIV.vpDev}
 }
 function claimSeat(seat,name){act({type:'claim',seat,name})}
-function leaveNet(){if(NET){NET.close();NET=null}ROLE='local';ROOM=null;G=null;PRIV=null;MYSEAT=null;LOBBY=null;CONN='off'}
+function leaveNet(){if(NET){NET.close();NET=null}if(PENDING){clearTimeout(PENDING.t);PENDING=null}ROLE='local';ROOM=null;G=null;PRIV=null;MYSEAT=null;LOBBY=null;CONN='off'}
 
 /* my seat on this device: remote -> MYSEAT; host/local -> whichever seat acts on the table */
 function mySeatHere(){return ROLE==='remote'?MYSEAT:actorSeat()}
@@ -1325,7 +1352,7 @@ function resumeSaved(saved){
   if(!saved||!saved.G)return;
   G=saved.G;revealedSeat=null;openKey=null;move=null;seenRoll=G.rollSeq;
   if(saved.ROLE==='host'&&saved.ROOM){
-    ROLE='host';ROOM=saved.ROOM;TOKENS=saved.tokens||{};
+    ROLE='host';ROOM=saved.ROOM;TOKENS=saved.tokens||{};ACKS=saved.acks||{};
     LOBBY={n:G.players.length,seats:[],started:true,tokens:TOKENS};
     NET=mqttClient({url:brokerForCode(ROOM),onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');broadcast()}renderAll()}});
     NET.subscribe(tp()+'/act');
