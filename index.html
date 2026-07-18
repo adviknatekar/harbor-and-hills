@@ -258,9 +258,12 @@ const randCode=n=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';return [...Array(n)
 /* ================= tiny MQTT-over-WebSocket client =================
    Talks MQTT 3.1.1 (qos 0 only) to a public broker. No libraries. */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
-function mqttClient({onMessage,onStatus}){
+/* Every device in a room MUST sit on the same broker — the room code decides which.
+   (Independent fallback rotation strands devices on different brokers.) */
+function brokerForCode(code){let h=0;for(const c of code)h=(h*31+c.charCodeAt(0))>>>0;return BROKERS[h%BROKERS.length]}
+function mqttClient({url,onMessage,onStatus}){
   const enc=new TextEncoder(),dec=new TextDecoder();
-  let ws=null,alive=false,closed=false,buf=new Uint8Array(0),subs=[],pid=1,pingT=null,bi=0,retryT=null;
+  let ws=null,alive=false,closed=false,buf=new Uint8Array(0),subs=[],pid=1,pingT=null,retryT=null;
   const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d)}while(n);return o};
   const mstr=s=>{const b=enc.encode(s);const o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o};
   const cat=parts=>{let L=0;for(const p of parts)L+=p.length;const o=new Uint8Array(L);let at=0;for(const p of parts){o.set(p,at);at+=p.length}return o};
@@ -268,7 +271,6 @@ function mqttClient({onMessage,onStatus}){
   const send=(type,body)=>{if(ws&&ws.readyState===1)ws.send(frame(type,body))};
   function open(){
     if(closed)return;
-    const url=BROKERS[bi%BROKERS.length];
     try{ws=new WebSocket(url,'mqtt')}catch(e){return fail()}
     ws.binaryType='arraybuffer';
     const to=setTimeout(()=>{if(!alive){try{ws.close()}catch(e){}}},7000);
@@ -281,7 +283,7 @@ function mqttClient({onMessage,onStatus}){
     alive=false;clearInterval(pingT);
     if(closed)return;
     onStatus&&onStatus('off');
-    bi++;clearTimeout(retryT);retryT=setTimeout(open,1200);
+    clearTimeout(retryT);retryT=setTimeout(open,1200); // same broker, always
   }
   function parse(to){
     for(;;){
@@ -317,6 +319,12 @@ function mqttClient({onMessage,onStatus}){
     subscribe(topic){if(!subs.includes(topic)){subs.push(topic);if(alive)sendSub(topic)}},
     publish(topic,str,retain){if(alive)doPublish(topic,str,retain);else outbox.set(topic,{str,retain})},
     close(){closed=true;clearInterval(pingT);clearTimeout(retryT);try{ws&&ws.close()}catch(e){}},
+    kick(){ // called when the device wakes up: probe or reconnect NOW
+      if(closed)return;
+      if(ws&&ws.readyState===0)return;              // already connecting
+      if(ws&&ws.readyState===1){send(0xC0,new Uint8Array(0));return} // probe; zombie sockets close soon after
+      alive=false;clearTimeout(retryT);open();
+    },
     get connected(){return alive},
     _flush:flush
   };
@@ -725,9 +733,26 @@ let CONN='off';      // broker connection status for status dot
 function hostRoom(n){
   ROLE='host';ROOM=randCode(5);TOKENS={};G=null;
   LOBBY={n,seats:[...Array(n)].map((_,i)=>({name:'Player '+(i+1),kind:'open',tid:null})),started:false};
-  NET=mqttClient({onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');pushLobby()}renderAll()}});
-  NET.subscribe(tp()+'/act');
+  startHostNet();
   renderAll();
+}
+function startHostNet(){
+  if(NET)NET.close();
+  let everOn=false,fails=0;
+  const net=mqttClient({url:brokerForCode(ROOM),onMessage:hostMsg,onStatus:s=>{
+    if(net!==NET)return; // superseded by a newer connection
+    CONN=s;
+    if(s==='on'){everOn=true;NET.subscribe(tp()+'/act');pushLobby()}
+    // pre-game only: this broker looks unreachable — mint a code that maps to the next one
+    if(s==='off'&&!everOn&&LOBBY&&!LOBBY.started&&++fails>=2){
+      const next=(BROKERS.indexOf(brokerForCode(ROOM))+1)%BROKERS.length;
+      let code;do{code=randCode(5)}while(BROKERS.indexOf(brokerForCode(code))!==next);
+      ROOM=code;startHostNet();renderAll();return;
+    }
+    renderAll();
+  }});
+  NET=net;
+  NET.subscribe(tp()+'/act');
 }
 function pushLobby(){
   if(!NET)return;
@@ -776,7 +801,7 @@ function joinRoom(code,rejoinToken){
   ROLE='remote';ROOM=code.toUpperCase();G=null;PRIV=null;MYSEAT=null;
   TOKEN=rejoinToken||('t'+randCode(12));
   try{sessionStorage.setItem('hh-join',JSON.stringify({room:ROOM,token:TOKEN}))}catch(e){}
-  NET=mqttClient({onMessage:clientMsg,onStatus:s=>{CONN=s;renderAll()}});
+  NET=mqttClient({url:brokerForCode(ROOM),onMessage:clientMsg,onStatus:s=>{CONN=s;renderAll()}});
   NET.subscribe(tp()+'/pub');
   renderAll();
 }
@@ -1301,7 +1326,7 @@ function resumeSaved(saved){
   if(saved.ROLE==='host'&&saved.ROOM){
     ROLE='host';ROOM=saved.ROOM;TOKENS=saved.tokens||{};
     LOBBY={n:G.players.length,seats:[],started:true,tokens:TOKENS};
-    NET=mqttClient({onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');broadcast()}renderAll()}});
+    NET=mqttClient({url:brokerForCode(ROOM),onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');broadcast()}renderAll()}});
     NET.subscribe(tp()+'/act');
   }else{ROLE='local'}
   UI.screen='game';renderAll();
@@ -1414,6 +1439,10 @@ function renderJoin(){
 
 /* ---------- boot ---------- */
 window.__hh={get G(){return G},set G(v){G=v},get move(){return move},set move(v){move=v},get ROLE(){return ROLE},set ROLE(v){ROLE=v},makeTiles,valid68,newGame,apply,act,legalSettlement,legalRoad,roadLen,rewards,produce,totalVP,publicVP,bankRate,renderAll,renderGame,hostRoom,joinRoom,mqttClient,closeModal,actorSeat,playableDev,postApply,broadcast};
+// phones drop the socket on screen-lock/app-switch — reconnect the moment they wake
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&NET)NET.kick()});
+window.addEventListener('online',()=>{if(NET)NET.kick()});
+window.addEventListener('focus',()=>{if(NET)NET.kick()});
 (function boot(){
   const h=location.hash.match(/^#([A-HJ-NP-Z2-9]{5})$/i);
   if(h){UI.screen='join';joinRoom(h[1]);return}
