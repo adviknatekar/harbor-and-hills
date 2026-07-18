@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f2e8">
+<title>Harbor &amp; Hills</title>
+<style>
+/* ---------- foundations ---------- */
+:root{
+  --paper:#f6f2e8; --panel:#fffdf8; --panel2:#faf6ec;
+  --ink:#243138; --muted:#5b6b70; --line:#e6dfcf; --line2:#d8d0bd;
+  --teal:#3e6b64; --teal-d:#2c4f4a; --teal-soft:#e7efec; --gold:#b98f1f;
+  --red:#c05a50; --blue:#4f78a8; --orange:#cc8a3d; --cream:#8a7d5f;
+  --red-d:#8f423b; --blue-d:#3d5a7e; --orange-d:#9c6527; --cream-d:#655a41;
+  --shadow:0 10px 30px #26363a1c; --shadow-sm:0 3px 10px #26363a12;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+h1,h2,h3{line-height:1.2;margin:0 0 .4em}
+button,input,select{font:inherit;color:inherit}
+svg{display:block}
+.hidden{display:none!important}
+::selection{background:#3e6b6433}
+
+/* ---------- buttons & inputs ---------- */
+.btn{border:0;background:var(--teal);color:#fff;padding:11px 18px;border-radius:13px;cursor:pointer;font-weight:700;letter-spacing:.01em;box-shadow:inset 0 -2px 0 #0002, var(--shadow-sm);transition:transform .12s ease,filter .12s ease}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;color:var(--teal-d);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.btn.ghost:hover{background:#00000006}
+.btn.soft{background:var(--teal-soft);color:var(--teal-d);box-shadow:none}
+.btn.big{padding:14px 26px;font-size:17px;border-radius:15px}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn.gold{background:var(--gold)}
+input[type=text],input[type=number],select{background:#fff;border:1.5px solid var(--line2);border-radius:11px;padding:9px 12px;outline:none;min-width:0}
+input:focus,select:focus{border-color:var(--teal)}
+label{font-weight:600}
+
+/* ---------- generic bits ---------- */
+.badge{height:26px;width:26px;border-radius:9px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;color:#fff;vertical-align:-6px}
+.badge.red{background:var(--red)}.badge.blue{background:var(--blue)}.badge.orange{background:var(--orange)}.badge.cream{background:var(--cream)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
+.pill svg{width:15px;height:15px}
+.muted{color:var(--muted)}
+.card-icons svg{width:16px;height:16px;vertical-align:-3px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#233c39;color:#fff;padding:11px 18px;border-radius:12px;z-index:60;box-shadow:var(--shadow);font-weight:600;animation:toastIn .25s ease}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}}
+
+/* ---------- start screen ---------- */
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:34px 18px;position:relative;overflow:hidden}
+.hero-sky{position:absolute;inset:0;background:linear-gradient(180deg,#f7f3e9 0%,#f1ead8 46%,#cfe0dd 76%,#a8cfda 100%);z-index:-2}
+.hero-art{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);width:min(980px,140vw);opacity:.95;z-index:-1;pointer-events:none}
+.wordmark{font-size:clamp(40px,7vw,64px);letter-spacing:-.03em;font-weight:800;color:#2c4f4a;margin:0}
+.wordmark .amp{color:var(--gold);font-weight:600;font-style:italic}
+.tagline{color:#48605d;font-size:clamp(15px,2.4vw,18px);margin:6px 0 34px;font-weight:600;text-align:center}
+.mode-row{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:880px}
+.mode{width:250px;background:#fffdf8ee;backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);cursor:pointer;text-align:left;transition:transform .15s ease,box-shadow .15s ease}
+.mode:hover{transform:translateY(-3px);box-shadow:0 16px 38px #26363a26}
+.mode h3{font-size:18px;margin:10px 0 4px}
+.mode p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.mode .glyph{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--teal-soft)}
+.mode .glyph svg{width:26px;height:26px}
+.hero-foot{margin-top:30px;display:flex;gap:10px}
+
+/* ---------- panels / setup / lobby ---------- */
+.screen-center{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.sheet-panel{width:min(640px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:30px}
+.sheet-panel h2{font-size:26px;color:var(--teal-d)}
+.player-row{display:flex;align-items:center;gap:10px;padding:11px;border:1.5px solid var(--line);border-radius:14px;margin:9px 0;background:#fff}
+.player-row input{flex:1;border:0;padding:4px 6px;font-weight:600;background:transparent}
+.seat-status{font-size:12.5px;font-weight:700;color:var(--muted)}
+.seat-status.on{color:var(--teal)}
+.roomcode{font-size:40px;font-weight:800;letter-spacing:.35em;text-indent:.35em;text-align:center;color:var(--teal-d);background:var(--teal-soft);border-radius:14px;padding:14px 8px;margin:10px 0}
+.joinurl{text-align:center;font-weight:600;color:var(--muted);word-break:break-all;font-size:13.5px}
+.code-input{font-size:30px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center;width:100%}
+.conn-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9584b;vertical-align:1px}
+.conn-dot.on{background:#4d9b62}
+
+/* ---------- game layout (table / desktop) ---------- */
+.game{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(140deg,#f7f3e9 0%,#eef0e4 55%,#e6eeea 100%)}
+.top{display:flex;gap:14px;align-items:center;padding:10px 16px;background:#fffdf9e6;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.turn-name{font-size:16px;font-weight:800}
+.phase-hint{color:var(--muted);font-size:13px;font-weight:600}
+.dice{display:flex;gap:6px;margin-left:8px}
+.die{width:38px;height:38px;border-radius:10px;background:#fff;border:1.5px solid var(--line2);display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+.dice.rolling .die{animation:jiggle .12s linear infinite}
+@keyframes jiggle{50%{transform:rotate(9deg) translateY(-2px)}}
+.bank-row{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr) 224px;gap:12px;padding:12px;min-height:0;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.side{padding:12px}
+.side h4,.actions h4,.log h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.p-row{padding:9px 2px;border-bottom:1px solid #efe9db;font-size:13.5px;line-height:1.5}
+.p-row:last-child{border:0}
+.p-row .pname{font-weight:800;font-size:14.5px}
+.p-row.active{background:linear-gradient(90deg,var(--teal-soft),transparent);border-radius:10px;padding-left:8px;margin-left:-6px}
+.p-row small{color:var(--muted);font-weight:600}
+.award{color:var(--gold);font-weight:800}
+.board-wrap{display:grid;place-items:center;min-height:540px}
+.board{width:min(100%,820px);overflow:visible;touch-action:manipulation}
+.right-col{display:flex;flex-direction:column;gap:12px}
+.actions{padding:13px}
+.actions .btn{width:100%;margin:3px 0;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.actions .btn .cost-ic{display:flex;gap:1px;opacity:.9}
+.actions .btn .cost-ic svg{width:14px;height:14px}
+.actions .btn.ghost .cost-ic{opacity:.75}
+.log{padding:12px;max-height:230px;overflow:auto;font-size:13px}
+.entry{padding:5px 0;border-bottom:1px solid #f0ece2}
+.entry:first-child{font-weight:700}
+.tray{margin:0 12px 12px;padding:12px 16px;display:flex;align-items:center;gap:16px;min-height:118px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.hand-title{min-width:120px}
+.hand-title strong{display:block;font-size:16px}
+.hand-title small{color:var(--muted);font-weight:600}
+.cards{display:flex;gap:8px;flex-wrap:wrap}
+.rcard{width:74px;height:96px;border-radius:12px;padding:9px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;color:#fff;font-weight:800;box-shadow:0 3px 8px #0002, inset 0 -3px 0 #0002;transition:transform .15s ease}
+.rcard:hover{transform:translateY(-3px)}
+.rcard .chip{width:30px;height:30px;border-radius:50%;background:#fffdfacc;display:grid;place-items:center}
+.rcard .chip svg{width:20px;height:20px}
+.rcard span{font-size:11px;letter-spacing:.02em}
+.rcard b{font-size:22px}
+.rcard.dim{opacity:.45}
+.wood{background:#4a8156}.sheep{background:#8fb163}.wheat{background:#d5a63f}.brick{background:#b96d4e}.ore{background:#75868f}.devc{background:#6a5f88}
+.watch-note{flex:1;text-align:center;color:var(--muted);font-weight:600}
+
+/* ---------- board svg ---------- */
+.hex{stroke:#f6efdd;stroke-width:5;stroke-linejoin:round}
+.hex.wood{fill:url(#g-wood)}.hex.sheep{fill:url(#g-sheep)}.hex.wheat{fill:url(#g-wheat)}.hex.brick{fill:url(#g-brick)}.hex.ore{fill:url(#g-ore)}.hex.desert{fill:url(#g-desert)}
+.tile-art{pointer-events:none}
+.num{fill:#fdf8ec;stroke:#c9b98f;stroke-width:1.5}
+.numtext{font-weight:900;font-size:18px;text-anchor:middle;dominant-baseline:middle;fill:#28323a}
+.hotnum{fill:#b8433c}
+.dot{fill:#7d6d53}.hotdot{fill:#b8433c}
+.edge-hit{stroke:transparent;stroke-width:18;stroke-linecap:round;cursor:pointer}
+.edge-hit.legal{stroke:#3e6b6470;animation:pulse .8s infinite alternate}
+.node-hit{fill:transparent;cursor:pointer}
+.node-hit.legal{fill:#3e6b6470;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+.road-o{stroke:#fffdf9;stroke-width:13;stroke-linecap:round;pointer-events:none}
+.road{stroke-width:8.5;stroke-linecap:round;pointer-events:none}
+.road.red{stroke:var(--red)}.road.blue{stroke:var(--blue)}.road.orange{stroke:var(--orange)}.road.cream{stroke:var(--cream)}
+.pc{filter:drop-shadow(0 1.5px 1.5px #26363a4d);pointer-events:none}
+.portb{fill:#fffdf9;stroke:#b7a986;stroke-width:1.5}
+.porttext{font-size:11px;font-weight:900;fill:#3f5158;text-anchor:middle}
+.plank{stroke:#a9825d;stroke-width:4;stroke-linecap:round;opacity:.9}
+.robber-hit{fill:#fff;opacity:.22;cursor:pointer}
+.robber-hit:hover{opacity:.4}
+
+/* ---------- modals & sheets ---------- */
+.modal-back{position:fixed;inset:0;background:#213137a8;z-index:40;display:grid;place-items:center;padding:20px;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}}
+.modal{width:min(680px,100%);max-height:88svh;overflow:auto;background:var(--panel);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
+.modal h2{margin-top:0;color:var(--teal-d)}
+.modal .btn{margin:4px 6px 4px 0}
+.handoff{position:fixed;inset:0;background:linear-gradient(160deg,#274743,#1d332f);z-index:50;color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.handoff h1{font-size:clamp(30px,6vw,44px);margin:0}
+.handoff p{font-size:17px;opacity:.85;max-width:420px;margin:12px auto}
+.handoff .btn{margin-top:18px;background:#f4e9c7;color:#2a3937;box-shadow:var(--shadow)}
+.resource-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+.choose{padding:12px 4px;text-align:center;border-radius:12px;color:#fff;font-weight:800;cursor:pointer;border:3px solid transparent;font-size:12.5px;line-height:1.5}
+.choose svg{width:22px;height:22px;margin:0 auto 3px}
+.choose.selected{border-color:#243138;transform:translateY(-2px)}
+.choose.dim{opacity:.4;cursor:not-allowed}
+.formline{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.formline label{font-size:11px;text-align:center;font-weight:700}
+.formline svg{width:16px;height:16px;margin:0 auto 2px}
+.formline input{width:100%;padding:7px 4px;text-align:center}
+.notice{background:var(--teal-soft);padding:11px 13px;border-radius:11px;color:var(--teal-d);margin:10px 0;font-weight:700;font-size:13.5px;line-height:1.5}
+
+/* ---------- coach ---------- */
+.coach{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:30;width:min(480px,calc(100vw - 28px));background:#fffef9;border:1.5px solid var(--gold);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;animation:coachIn .3s ease}
+@keyframes coachIn{from{opacity:0;transform:translate(-50%,10px)}}
+.coach .bulb{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#fff6dd;display:grid;place-items:center}
+.coach .bulb svg{width:20px;height:20px}
+.coach p{margin:0 0 8px;font-size:14px;line-height:1.55;font-weight:600}
+.coach .btn{padding:6px 12px;font-size:12.5px}
+
+/* ---------- guide ---------- */
+.guide-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.gtab{border:0;background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 13px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer}
+.gtab.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.guide h2{font-size:28px}
+.guide h3{font-size:17px;margin:20px 0 6px;color:var(--teal-d)}
+.guide p,.guide li{line-height:1.65;font-size:14.5px}
+.guide ol,.guide ul{padding-left:22px;margin:8px 0}
+.guide li{margin:6px 0}
+.guide .tip{background:var(--teal-soft);border-left:4px solid var(--teal);border-radius:8px;padding:11px 13px;font-weight:600}
+.cost-table{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.cost-table .what{font-weight:800}
+.cost-table .ics{display:flex;gap:3px}
+.cost-table .ics svg{width:19px;height:19px}
+.cost-table .vp{font-size:12.5px;color:var(--muted);font-weight:700;text-align:right}
+
+/* ---------- phone layout ---------- */
+@media (max-width:900px){
+  .layout{display:flex;flex-direction:column;padding:8px;gap:8px}
+  .side{order:2;display:flex;overflow-x:auto;gap:8px;padding:9px}
+  .side h4{display:none}
+  .p-row{border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:138px;flex:0 0 auto}
+  .p-row.active{background:var(--teal-soft);margin-left:0}
+  .board-wrap{order:1;min-height:0}
+  .board{width:100%}
+  .right-col{order:3}
+  .log{max-height:140px}
+  .tray{flex-wrap:wrap;margin:0 8px calc(8px + env(safe-area-inset-bottom));padding:10px;gap:10px}
+  .hand-title{min-width:0;width:100%;display:flex;justify-content:space-between;align-items:baseline}
+  .rcard{width:60px;height:82px}
+  .rcard b{font-size:19px}
+  .top{padding:8px 10px;gap:8px}
+  .die{width:32px;height:32px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .actions h4{grid-column:1/-1}
+  .actions .btn{margin:0;font-size:13.5px;padding:10px 12px}
+  .node-hit{r:14}
+  .edge-hit{stroke-width:26}
+  .coach{bottom:12px}
+  .modal{padding:20px;border-radius:18px}
+  .mode{width:100%;max-width:340px}
+}
+</style></head><body>
+<main id="app"></main>
+<div id="modalRoot"></div>
+<div id="coachRoot"></div>
+<div id="toastRoot"></div>
+<script>
+'use strict';
+/* ================= utilities & icons ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{let b=[...a];for(let i=b.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const R=['wood','sheep','wheat','brick','ore'];
+const fresh=()=>Object.fromEntries(R.map(x=>[x,0]));
+const NAME={wood:'Wood',sheep:'Sheep',wheat:'Wheat',brick:'Brick',ore:'Ore'};
+const KEY=Object.fromEntries(R.map(r=>[NAME[r],r]));
+const RCOL={wood:'#3f7a50',sheep:'#93b56a',wheat:'#d8a844',brick:'#ba6f4f',ore:'#7f8f9b'};
+const COLORS=['red','blue','orange','cream'];
+const RSVG={
+wood:'<svg viewBox="0 0 20 20"><rect x="8.7" y="12.5" width="2.6" height="5.5" rx="1" fill="#5d4030"/><path d="M10 1 L16.5 9.5 L3.5 9.5 Z" fill="#2a5f3b"/><path d="M10 5.5 L17.5 14.5 L2.5 14.5 Z" fill="#357049"/></svg>',
+sheep:'<svg viewBox="0 0 20 20"><ellipse cx="9" cy="11" rx="7" ry="5" fill="#f2ecdd"/><circle cx="4.5" cy="8" r="2.6" fill="#f2ecdd"/><circle cx="9.5" cy="6.5" r="3" fill="#f2ecdd"/><circle cx="14" cy="8.5" r="2.4" fill="#f2ecdd"/><circle cx="16" cy="10.5" r="2.3" fill="#57504a"/><rect x="5" y="14.5" width="1.7" height="4" rx=".8" fill="#57504a"/><rect x="11" y="14.5" width="1.7" height="4" rx=".8" fill="#57504a"/></svg>',
+wheat:'<svg viewBox="0 0 20 20"><path d="M10 19 C 9.2 13 9.2 7 10 1.5" stroke="#7c5d18" stroke-width="1.7" fill="none"/><ellipse cx="7" cy="6" rx="2.8" ry="1.6" transform="rotate(-38 7 6)" fill="#e9c465"/><ellipse cx="13" cy="6" rx="2.8" ry="1.6" transform="rotate(38 13 6)" fill="#e9c465"/><ellipse cx="6.5" cy="10.5" rx="2.8" ry="1.6" transform="rotate(-38 6.5 10.5)" fill="#e9c465"/><ellipse cx="13.5" cy="10.5" rx="2.8" ry="1.6" transform="rotate(38 13.5 10.5)" fill="#e9c465"/><ellipse cx="10" cy="2.5" rx="1.7" ry="2.6" fill="#e9c465"/></svg>',
+brick:'<svg viewBox="0 0 20 20"><rect x="1" y="11" width="8.4" height="5" rx="1" fill="#8f4934"/><rect x="10.6" y="11" width="8.4" height="5" rx="1" fill="#8f4934"/><rect x="5.8" y="5" width="8.4" height="5" rx="1" fill="#a3543c"/></svg>',
+ore:'<svg viewBox="0 0 20 20"><path d="M1.5 17 L8 5.5 L13 17 Z" fill="#71808d"/><path d="M9.5 17 L14 9.5 L18.5 17 Z" fill="#8b99a5"/><path d="M6.4 8.4 L8 5.5 L9.6 8.4 L8 9.6 Z" fill="#eef2f5"/></svg>'};
+const DEVSVG='<svg viewBox="0 0 20 20"><path d="M10 1.5 L12.4 7.1 L18.5 7.6 L13.9 11.6 L15.3 17.5 L10 14.3 L4.7 17.5 L6.1 11.6 L1.5 7.6 L7.6 7.1 Z" fill="#6a5f88"/></svg>';
+const BULB='<svg viewBox="0 0 20 20"><path d="M10 1.5 a6 6 0 0 1 3.5 10.9 c-.8.6-1 1.4-1 2.1 h-5 c0-.7-.2-1.5-1-2.1 A6 6 0 0 1 10 1.5 Z" fill="#e9b93c"/><rect x="7.6" y="15.5" width="4.8" height="1.6" rx=".8" fill="#8a7d5f"/><rect x="8.2" y="17.6" width="3.6" height="1.4" rx=".7" fill="#8a7d5f"/></svg>';
+function dieFace(v){if(!v)return '<span style="font-weight:800;color:#98a2a8">?</span>';const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};return `<svg width="24" height="24" viewBox="-12 -12 24 24">${P[v].map(([a,b])=>`<circle cx="${a*6}" cy="${b*6}" r="2.5" fill="#28323a"/>`).join('')}</svg>`}
+let toastT=null;
+function toast(s){$('#toastRoot').innerHTML=`<div class="toast">${esc(s)}</div>`;clearTimeout(toastT);toastT=setTimeout(()=>$('#toastRoot').innerHTML='',2600)}
+function modal(html,forced){$('#modalRoot').innerHTML=`<div class="modal-back"><section class="modal">${forced?'':'<button class="btn ghost small" id="closemodal" style="float:right">Close</button>'}${html}</section></div>`;if(!forced)$('#closemodal').onclick=closeModal}
+function closeModal(){$('#modalRoot').innerHTML=''}
+function handoffScreen(name,msg,done){$('#modalRoot').innerHTML=`<div class="handoff"><div><h1>Pass to ${esc(name)}</h1><p>${msg||'Keep your hand private.'}</p><button class="btn big" id="ready">I’m ready</button></div></div>`;$('#ready').onclick=()=>{closeModal();if(done)done()}}
+const randCode=n=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';return [...Array(n)].map(()=>A[Math.floor(Math.random()*A.length)]).join('')};
+
+/* ================= tiny MQTT-over-WebSocket client =================
+   Talks MQTT 3.1.1 (qos 0 only) to a public broker. No libraries. */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+function mqttClient({onMessage,onStatus}){
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  let ws=null,alive=false,closed=false,buf=new Uint8Array(0),subs=[],pid=1,pingT=null,bi=0,retryT=null;
+  const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n)d|=128;o.push(d)}while(n);return o};
+  const mstr=s=>{const b=enc.encode(s);const o=new Uint8Array(b.length+2);o[0]=b.length>>8;o[1]=b.length&255;o.set(b,2);return o};
+  const cat=parts=>{let L=0;for(const p of parts)L+=p.length;const o=new Uint8Array(L);let at=0;for(const p of parts){o.set(p,at);at+=p.length}return o};
+  const frame=(type,body)=>cat([new Uint8Array([type,...vlen(body.length)]),body]);
+  const send=(type,body)=>{if(ws&&ws.readyState===1)ws.send(frame(type,body))};
+  function open(){
+    if(closed)return;
+    const url=BROKERS[bi%BROKERS.length];
+    try{ws=new WebSocket(url,'mqtt')}catch(e){return fail()}
+    ws.binaryType='arraybuffer';
+    const to=setTimeout(()=>{if(!alive){try{ws.close()}catch(e){}}},7000);
+    ws.onopen=()=>{const id='hh-'+randCode(9).toLowerCase();send(0x10,cat([mstr('MQTT'),new Uint8Array([4,2,0,60]),mstr(id)]))};
+    ws.onmessage=ev=>{buf=cat([buf,new Uint8Array(ev.data)]);parse(to)};
+    ws.onclose=()=>{clearTimeout(to);fail()};
+    ws.onerror=()=>{};
+  }
+  function fail(){
+    alive=false;clearInterval(pingT);
+    if(closed)return;
+    onStatus&&onStatus('off');
+    bi++;clearTimeout(retryT);retryT=setTimeout(open,1200);
+  }
+  function parse(to){
+    for(;;){
+      if(buf.length<2)return;
+      let len=0,mult=1,pos=1;
+      for(;;){
+        if(pos>=buf.length)return;
+        const d=buf[pos++];len+=(d&127)*mult;mult*=128;
+        if(!(d&128))break;
+        if(pos>5)return fail();
+      }
+      if(buf.length<pos+len)return;
+      const pkt=buf.slice(0,pos+len),body=pkt.slice(pos),type=pkt[0]>>4;
+      buf=buf.slice(pos+len);
+      if(type===2){ // CONNACK
+        if(body[1]!==0)return fail();
+        alive=true;clearTimeout(to);
+        subs.forEach(sendSub);flush();
+        onStatus&&onStatus('on');
+        clearInterval(pingT);pingT=setInterval(()=>send(0xC0,new Uint8Array(0)),20000);
+      }else if(type===3){ // PUBLISH (qos0)
+        const tl=(body[0]<<8)|body[1],topic=dec.decode(body.slice(2,2+tl)),payload=body.slice(2+tl);
+        if(payload.length)try{onMessage(topic,dec.decode(payload))}catch(e){}
+      }
+    }
+  }
+  function sendSub(topic){const id=(pid++%65000)+1;send(0x82,cat([new Uint8Array([id>>8,id&255]),mstr(topic),new Uint8Array([0])]))}
+  const outbox=new Map(); // topic -> {str,retain}; queued while offline, latest wins
+  function doPublish(topic,str,retain){send(0x30|(retain?1:0),cat([mstr(topic),enc.encode(str)]))}
+  function flush(){for(const [t,m] of outbox)doPublish(t,m.str,m.retain);outbox.clear()}
+  open();
+  return {
+    subscribe(topic){if(!subs.includes(topic)){subs.push(topic);if(alive)sendSub(topic)}},
+    publish(topic,str,retain){if(alive)doPublish(topic,str,retain);else outbox.set(topic,{str,retain})},
+    close(){closed=true;clearInterval(pingT);clearTimeout(retryT);try{ws&&ws.close()}catch(e){}},
+    get connected(){return alive},
+    _flush:flush
+  };
+}
+/* ================= game engine =================
+   Host (or local hotseat device) is authoritative. All mutations go
+   through apply(seat, action); remote devices send actions over the net. */
+const HEXS=68, CX=390, CY=295;
+let G=null;          // full state on host/local; merged public view on remote
+let ROLE='local';    // 'local' | 'host' | 'remote'
+let MYSEAT=null;     // remote only
+let PRIV=null;       // remote only: my private hand
+let NET=null, ROOM=null, TOKEN=null, LOBBY=null;
+let move=null;       // device-local: 'road' | 'settle' | null
+let seenRoll=0, revealedSeat=null, lastPromptKey=null;
+
+function makeTiles(){
+  let types=shuffle([...Array(4).fill('wood'),...Array(4).fill('sheep'),...Array(4).fill('wheat'),...Array(3).fill('brick'),...Array(3).fill('ore'),'desert']);
+  let qs=[];for(let r=-2;r<=2;r++){let lo=Math.max(-2,-r-2),hi=Math.min(2,-r+2);for(let q=lo;q<=hi;q++)qs.push([q,r])}
+  let ts;
+  do{let nums=shuffle([2,12,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11]),j=0;ts=types.map(type=>({type,num:type==='desert'?null:nums[j++]}))}while(!valid68(ts,qs));
+  return ts.map((t,i)=>({type:t.type,q:qs[i][0],r:qs[i][1],num:t.num}));
+}
+function valid68(ts,qs){
+  const hot=n=>n===6||n===8;
+  for(let i=0;i<19;i++)for(let j=i+1;j<19;j++)if(hot(ts[i].num)&&hot(ts[j].num)){
+    let[a,b]=[qs[i],qs[j]];
+    if(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[0]+a[1]-b[0]-b[1]))===1)return false;
+  }
+  return true;
+}
+function geometry(){
+  let nodes=[],by={},edges=[],eb={};
+  const pt=(q,r,k)=>{let a=(-90+k*60)*Math.PI/180,x=CX+(q+r/2)*Math.sqrt(3)*HEXS+Math.cos(a)*HEXS,y=CY+r*1.5*HEXS+Math.sin(a)*HEXS;return[x,y]};
+  G.tiles.forEach((t,ti)=>{
+    t.v=[];
+    for(let k=0;k<6;k++){
+      let [x,y]=pt(t.q,t.r,k),key=Math.round(x)+','+Math.round(y),id=by[key];
+      if(id===undefined){id=nodes.length;by[key]=id;nodes.push({x:+x.toFixed(2),y:+y.toFixed(2),tiles:[],owner:null,city:false})}
+      nodes[id].tiles.push(ti);t.v.push(id);
+    }
+    for(let k=0;k<6;k++){
+      let a=t.v[k],b=t.v[(k+1)%6],key=Math.min(a,b)+'-'+Math.max(a,b);
+      if(eb[key]===undefined){eb[key]=edges.length;edges.push({a,b,tiles:[ti],owner:null})}
+      else edges[eb[key]].tiles.push(ti);
+    }
+  });
+  G.nodes=nodes;G.edges=edges;
+  G.ports=shuffle(['3:1','3:1','3:1','3:1',...R.map(r=>NAME[r])]);
+  let coast=edges.map((e,i)=>({e,i})).filter(x=>x.e.tiles.length===1)
+    .map(x=>{let a=nodes[x.e.a],b=nodes[x.e.b];return{i:x.i,ang:Math.atan2((a.y+b.y)/2-CY,(a.x+b.x)/2-CX)}})
+    .sort((u,v)=>u.ang-v.ang);
+  G.portEdges=[...Array(9)].map((_,k)=>coast[Math.floor(k*coast.length/9)].i);
+}
+function hexPoints(t){return [...Array(6)].map((_,k)=>{let a=(-90+k*60)*Math.PI/180;return `${CX+(t.q+t.r/2)*Math.sqrt(3)*HEXS+Math.cos(a)*HEXS},${CY+t.r*1.5*HEXS+Math.sin(a)*HEXS}`}).join(' ')}
+function center(t){return[CX+(t.q+t.r/2)*Math.sqrt(3)*HEXS,CY+t.r*1.5*HEXS]}
+
+function newGame(seats,coach){
+  G={
+    seats, coach:!!coach,
+    bank:Object.fromEntries(R.map(x=>[x,19])),
+    players:seats.map((s,i)=>({name:s.name,color:COLORS[i],res:fresh(),dev:[],newDev:[],vpDev:0,knights:0,roads:15,settles:5,cities:4})),
+    tiles:makeTiles(),nodes:[],edges:[],ports:[],portEdges:[],
+    robber:0,deck:shuffle([...Array(14).fill('Knight'),...Array(5).fill('Point'),...Array(2).fill('Road Builder'),...Array(2).fill('Plenty'),...Array(2).fill('Monopoly')]),
+    turn:0,round:1,phase:'setup',setupStep:0,setupSeq:[],pendingHome:null,awaitRoad:false,
+    dice:[0,0],lastRoll:null,rollSeq:0,log:[],devPlayed:false,freeRoads:0,robberReturn:'action',
+    discards:{},trade:null,stealFrom:null,largest:null,longest:null,winner:null,reveal:null,
+  };
+  geometry();
+  G.robber=G.tiles.findIndex(t=>t.type==='desert');
+  let ks=[...Array(G.players.length).keys()];
+  G.setupSeq=[...ks,...[...ks].reverse()];
+  log('Board is ready. Setup begins.');
+}
+function log(s){G.log.unshift(s);if(G.log.length>60)G.log.length=60}
+function actorSeat(g){g=g||G;
+  if(!g)return null;
+  if(g.phase==='setup')return g.setupSeq[g.setupStep];
+  if(g.trade)return g.trade.to;
+  return g.turn;
+}
+function resCount(p){return p.res?sum(p.res):(p.resCount||0)}
+function devCount(p){return p.dev?p.dev.length:(p.devCount||0)}
+function publicVP(i){return G.nodes.reduce((a,n)=>a+(n.owner===i?(n.city?2:1):0),0)+(G.longest===i?2:0)+(G.largest===i?2:0)}
+function totalVP(i){let p=G.players[i];return publicVP(i)+(p.vpDev||0)}
+function playableDev(p){let c={};(p.dev||[]).forEach(x=>c[x]=(c[x]||0)+1);(p.newDev||[]).forEach(x=>c[x]=(c[x]||0)-1);return Object.entries(c).filter(([,n])=>n>0)}
+function bankRate(seat,r){
+  let rate=4;
+  G.portEdges.forEach((ei,i)=>{
+    let e=G.edges[ei];
+    if(G.nodes[e.a].owner===seat||G.nodes[e.b].owner===seat){
+      let l=G.ports[i];rate=Math.min(rate,l===NAME[r]?2:l==='3:1'?3:4);
+    }
+  });
+  return rate;
+}
+function legalSettlement(i,seat){
+  let n=G.nodes[i];
+  if(n.owner!==null)return false;
+  if(G.edges.some(e=>((e.a===i&&G.nodes[e.b].owner!==null)||(e.b===i&&G.nodes[e.a].owner!==null))))return false;
+  if(G.phase==='setup')return true;
+  return G.edges.some(e=>(e.a===i||e.b===i)&&e.owner===seat);
+}
+function legalRoad(i,seat){
+  let e=G.edges[i];
+  if(e.owner!==null)return false;
+  if(G.phase==='setup')return e.a===G.pendingHome||e.b===G.pendingHome;
+  return [e.a,e.b].some(n=>{
+    let node=G.nodes[n];
+    if(node.owner===seat)return true;
+    if(node.owner!==null)return false;
+    return G.edges.some(x=>x.owner===seat&&(x.a===n||x.b===n));
+  });
+}
+function roadLen(owner){
+  let es=G.edges.map((e,i)=>({...e,i})).filter(e=>e.owner===owner),adj={};
+  es.forEach(e=>{[e.a,e.b].forEach(n=>(adj[n]??=[]).push(e))});
+  let best=0;
+  function dfs(node,used){
+    best=Math.max(best,used.length);
+    if(G.nodes[node].owner!==null&&G.nodes[node].owner!==owner&&used.length)return;
+    for(let e of adj[node]||[])if(!used.includes(e.i))dfs(e.a===node?e.b:e.a,[...used,e.i]);
+  }
+  Object.keys(adj).forEach(n=>dfs(+n,[]));
+  return best;
+}
+function pay(p,cost){for(let r of R){let n=cost[r]||0;p.res[r]-=n;G.bank[r]+=n}}
+function gain(p,r,n){let take=Math.min(G.bank[r],n);p.res[r]+=take;G.bank[r]-=take;return take}
+function afford(p,cost){return p.res&&R.every(r=>p.res[r]>=(cost[r]||0))}
+const COSTS={road:{wood:1,brick:1},settlement:{wood:1,brick:1,sheep:1,wheat:1},city:{wheat:2,ore:3},dev:{sheep:1,wheat:1,ore:1}};
+
+function produce(n){
+  let gains=G.players.map(()=>fresh());
+  for(let r of R){
+    let owed=[];
+    G.tiles.forEach((t,i)=>{
+      if(t.num===n&&i!==G.robber&&t.type===r)
+        G.nodes.forEach(x=>{if(x.owner!==null&&x.tiles.includes(i))owed.push([x.owner,x.city?2:1])});
+    });
+    let need=owed.reduce((a,x)=>a+x[1],0);
+    if(need>G.bank[r]&&new Set(owed.map(x=>x[0])).size>1){log(`The bank is out of ${NAME[r].toLowerCase()} — nobody collects it this roll.`)}
+    else owed.forEach(([i,x])=>{gains[i][r]+=gain(G.players[i],r,x)});
+  }
+  let bits=gains.map((g,i)=>sum(g)?`${G.players[i].name} +${R.filter(r=>g[r]).map(r=>`${g[r]} ${NAME[r].toLowerCase()}`).join(', +')}`:null).filter(Boolean);
+  log(bits.length?`Rolled ${n}: ${bits.join(' · ')}`:`Rolled ${n}: no land paid out.`);
+}
+function army(){
+  let best=Math.max(...G.players.map(x=>x.knights));
+  if(best<3)return;
+  let tops=G.players.map((p,i)=>[p,i]).filter(([p])=>p.knights===best);
+  if(tops.length===1&&G.largest!==tops[0][1]){
+    if(G.largest===null||best>G.players[G.largest].knights){
+      G.largest=tops[0][1];log(`${tops[0][0].name} now holds Largest Force (+2 points).`);
+    }
+  }
+}
+function rewards(){
+  let lens=G.players.map((_,i)=>roadLen(i));
+  if(G.longest!==null&&lens[G.longest]<5)G.longest=null;
+  let best=Math.max(...lens);
+  if(best>=5){
+    let tops=lens.map((x,i)=>[x,i]).filter(x=>x[0]===best);
+    if(tops.length===1){
+      let i=tops[0][1];
+      if(G.longest===null||best>lens[G.longest]){
+        if(G.longest!==i)log(`${G.players[i].name} now holds Longest Route (+2 points).`);
+        G.longest=i;
+      }
+    }
+  }
+  checkWin();
+}
+function checkWin(){
+  if(G.phase==='setup'||G.phase==='over'||G.winner!==null)return;
+  if(totalVP(G.turn)>=10)victory();
+}
+function victory(){
+  G.winner=G.turn;G.phase='over';G.trade=null;G.stealFrom=null;G.discards={};
+  G.reveal=G.players.map((p,i)=>({
+    total:totalVP(i),
+    buildings:publicVP(i)-(G.longest===i?2:0)-(G.largest===i?2:0),
+    vpDev:p.vpDev,awards:(G.longest===i?2:0)+(G.largest===i?2:0),
+  }));
+  log(`${G.players[G.winner].name} wins with ${G.reveal[G.winner].total} points!`);
+}
+
+/* apply(seat, action) — host-side validation + mutation. Returns false if rejected. */
+function apply(seat,a){
+  if(!G||G.phase==='over')return false;
+  const p=G.players[seat];if(!p)return false;
+  const myTurn=seat===G.turn;
+  switch(a.type){
+    case 'setupNode':{
+      if(G.phase!=='setup'||G.awaitRoad||seat!==G.setupSeq[G.setupStep])return false;
+      if(!legalSettlement(a.node,seat))return false;
+      G.nodes[a.node].owner=seat;p.settles--;G.pendingHome=a.node;G.awaitRoad=true;
+      log(`${p.name} placed a home.`);
+      return true;
+    }
+    case 'setupEdge':{
+      if(G.phase!=='setup'||!G.awaitRoad||seat!==G.setupSeq[G.setupStep])return false;
+      if(!legalRoad(a.edge,seat))return false;
+      G.edges[a.edge].owner=seat;p.roads--;
+      if(G.setupStep>=G.players.length){
+        G.nodes[G.pendingHome].tiles.forEach(t=>{let r=G.tiles[t].type;if(r!=='desert')gain(p,r,1)});
+        log(`${p.name} placed a route and collected starting cards.`);
+      }else log(`${p.name} placed a route.`);
+      G.awaitRoad=false;G.pendingHome=null;G.setupStep++;
+      if(G.setupStep===G.setupSeq.length){G.turn=0;G.phase='roll';log('Setup complete — the first turn begins!')}
+      return true;
+    }
+    case 'roll':{
+      if(G.phase!=='roll'||!myTurn)return false;
+      G.dice=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+      G.rollSeq++;let v=G.dice[0]+G.dice[1];G.lastRoll=v;
+      if(v===7){
+        log(`${p.name} rolled a 7!`);
+        G.discards={};
+        G.players.forEach((x,i)=>{if(sum(x.res)>7)G.discards[i]=Math.floor(sum(x.res)/2)});
+        G.robberReturn='action';
+        G.phase=Object.keys(G.discards).length?'discard':'robber';
+      }else{produce(v);G.phase='action'}
+      return true;
+    }
+    case 'discard':{
+      if(G.phase!=='discard')return false;
+      let need=G.discards[seat];if(!need)return false;
+      let sel=a.sel||{};
+      if(sum(sel)!==need||R.some(r=>(sel[r]||0)>p.res[r]||(sel[r]||0)<0))return false;
+      R.forEach(r=>{p.res[r]-=sel[r]||0;G.bank[r]+=sel[r]||0});
+      delete G.discards[seat];
+      log(`${p.name} discarded ${need} cards.`);
+      if(!Object.keys(G.discards).length)G.phase='robber';
+      return true;
+    }
+    case 'moveRobber':{
+      if(G.phase!=='robber'||!myTurn||a.tile===G.robber||!G.tiles[a.tile])return false;
+      G.robber=a.tile;
+      log(`${p.name} moved the robber.`);
+      let victims=[...new Set(G.nodes.filter(n=>n.tiles.includes(a.tile)&&n.owner!==null&&n.owner!==seat).map(n=>n.owner))].filter(i=>sum(G.players[i].res)>0);
+      if(victims.length){G.stealFrom=victims;G.phase='steal'}
+      else{G.stealFrom=null;G.phase=G.robberReturn}
+      return true;
+    }
+    case 'steal':{
+      if(G.phase!=='steal'||!myTurn||!G.stealFrom||!G.stealFrom.includes(a.victim))return false;
+      let from=G.players[a.victim],cards=R.flatMap(r=>Array(from.res[r]).fill(r));
+      let r=cards[Math.floor(Math.random()*cards.length)];
+      from.res[r]--;p.res[r]++;
+      log(`${p.name} took a random card from ${from.name}.`);
+      G.stealFrom=null;G.phase=G.robberReturn;
+      return true;
+    }
+    case 'build':{
+      if(G.phase!=='action'||!myTurn)return false;
+      if(a.kind==='road'){
+        if(p.roads<=0||!legalRoad(a.idx,seat))return false;
+        if(G.freeRoads>0){G.freeRoads--}
+        else{if(!afford(p,COSTS.road))return false;pay(p,COSTS.road)}
+        G.edges[a.idx].owner=seat;p.roads--;
+        log(`${p.name} built a route.`);rewards();
+        return true;
+      }
+      if(a.kind==='settle'){
+        if(p.settles<=0||!afford(p,COSTS.settlement)||!legalSettlement(a.idx,seat))return false;
+        pay(p,COSTS.settlement);G.nodes[a.idx].owner=seat;p.settles--;
+        log(`${p.name} built a home.`);rewards();
+        return true;
+      }
+      return false;
+    }
+    case 'buildCity':{
+      if(G.phase!=='action'||!myTurn)return false;
+      let n=G.nodes[a.node];
+      if(!n||n.owner!==seat||n.city||p.cities<=0||!afford(p,COSTS.city))return false;
+      pay(p,COSTS.city);n.city=true;p.cities--;p.settles++;
+      log(`${p.name} upgraded a home to a city.`);rewards();
+      return true;
+    }
+    case 'buyDev':{
+      if(G.phase!=='action'||!myTurn||!G.deck.length||!afford(p,COSTS.dev))return false;
+      pay(p,COSTS.dev);
+      let c=G.deck.pop();
+      if(c==='Point')p.vpDev++;else{p.dev.push(c);p.newDev.push(c)}
+      log(`${p.name} bought a development card.`);rewards();
+      return true;
+    }
+    case 'playDev':{
+      if(!myTurn||G.devPlayed)return false;
+      if(G.phase!=='action'&&!(G.phase==='roll'&&a.card==='Knight'))return false;
+      if(!playableDev(p).some(([c])=>c===a.card))return false;
+      const spend=()=>{p.dev.splice(p.dev.indexOf(a.card),1);G.devPlayed=true};
+      if(a.card==='Knight'){
+        spend();p.knights++;log(`${p.name} played a Knight.`);army();checkWin();
+        if(G.phase!=='over'){G.robberReturn=G.phase;G.phase='robber'}
+        return true;
+      }
+      if(a.card==='Road Builder'){
+        if(p.roads<=0)return false;
+        spend();G.freeRoads=Math.min(2,p.roads);
+        log(`${p.name} played Road Builder — two free routes.`);
+        return true;
+      }
+      if(a.card==='Plenty'){
+        let take=a.take||[];
+        if(take.length!==2||take.some(r=>!R.includes(r)))return false;
+        spend();take.forEach(r=>gain(p,r,1));
+        log(`${p.name} took two resources from the bank.`);
+        return true;
+      }
+      if(a.card==='Monopoly'){
+        if(!R.includes(a.resource))return false;
+        spend();let n=0;
+        G.players.forEach((x,i)=>{if(i!==seat){n+=x.res[a.resource];x.res[a.resource]=0}});
+        p.res[a.resource]+=n;
+        log(`${p.name} claimed every ${NAME[a.resource].toLowerCase()} card (${n}).`);
+        return true;
+      }
+      return false;
+    }
+    case 'bankTrade':{
+      if(G.phase!=='action'||!myTurn)return false;
+      let give=a.give||{},types=R.filter(r=>give[r]>0);
+      if(types.length!==1)return false;
+      let r=types[0],rate=bankRate(seat,r);
+      if(give[r]!==rate||p.res[r]<rate||!R.includes(a.want)||G.bank[a.want]<1||a.want===r)return false;
+      p.res[r]-=rate;G.bank[r]+=rate;gain(p,a.want,1);
+      log(`${p.name} traded ${rate} ${NAME[r].toLowerCase()} to the bank for 1 ${NAME[a.want].toLowerCase()}.`);
+      return true;
+    }
+    case 'offerTrade':{
+      if(G.phase!=='action'||!myTurn||G.trade)return false;
+      let give=a.give||{},ask=a.ask||{};
+      if(!sum(give)||!sum(ask))return false;
+      if(R.some(r=>(give[r]||0)<0||(ask[r]||0)<0||(give[r]||0)>p.res[r]))return false;
+      if(a.to===seat||!G.players[a.to])return false;
+      G.trade={from:seat,to:a.to,give,ask};
+      log(`${p.name} offered ${G.players[a.to].name} a trade.`);
+      return true;
+    }
+    case 'respondTrade':{
+      if(!G.trade||seat!==G.trade.to)return false;
+      let t=G.trade,from=G.players[t.from];
+      if(a.accept){
+        if(R.some(r=>p.res[r]<(t.ask[r]||0)||from.res[r]<(t.give[r]||0)))return false;
+        R.forEach(r=>{
+          from.res[r]-=t.give[r]||0;p.res[r]+=t.give[r]||0;
+          p.res[r]-=t.ask[r]||0;from.res[r]+=t.ask[r]||0;
+        });
+        log(`${p.name} accepted the trade with ${from.name}.`);
+      }else log(`${p.name} declined the trade.`);
+      G.trade=null;
+      return true;
+    }
+    case 'cancelTrade':{
+      if(!G.trade||seat!==G.trade.from)return false;
+      G.trade=null;log(`${p.name} withdrew the trade offer.`);
+      return true;
+    }
+    case 'endTurn':{
+      if(G.phase!=='action'||!myTurn||G.trade)return false;
+      checkWin();if(G.phase==='over')return true;
+      G.turn=(G.turn+1)%G.players.length;
+      if(G.turn===0)G.round++;
+      G.phase='roll';G.devPlayed=false;G.freeRoads=0;
+      G.players[G.turn].newDev=[];
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- state sync helpers ---------- */
+function pubState(){
+  const {deck,...rest}=G;
+  return JSON.stringify({...rest,
+    deckCount:G.deck.length,
+    players:G.players.map(p=>({name:p.name,color:p.color,knights:p.knights,roads:p.roads,settles:p.settles,cities:p.cities,resCount:sum(p.res),devCount:p.dev.length})),
+  });
+}
+function privState(i){const p=G.players[i];return JSON.stringify({res:p.res,dev:p.dev,newDev:p.newDev,vpDev:p.vpDev})}
+function tp(){return 'hh1/'+ROOM}
+function broadcast(){
+  if(ROLE!=='host'||!NET)return;
+  NET.publish(tp()+'/pub',pubState(),true);
+  G.players.forEach((_,i)=>{if(G.seats[i].kind==='remote')NET.publish(tp()+'/seat/'+i,privState(i),true)});
+}
+function saveGame(){
+  if(ROLE==='remote'||!G)return;
+  try{localStorage.setItem('hh-save',JSON.stringify({G,ROLE,ROOM,tokens:LOBBY&&LOBBY.tokens}))}catch(e){}
+}
+function postApply(){saveGame();broadcast();renderAll()}
+function act(a,seatOverride){
+  if(ROLE==='remote'){
+    NET.publish(tp()+'/act',JSON.stringify({seat:MYSEAT,token:TOKEN,a}));
+    return;
+  }
+  const seat=seatOverride!==undefined?seatOverride:actorSeat();
+  if(apply(seat,a)!==false)postApply();
+  else renderAll();
+}
+/* ================= room orchestration ================= */
+let TOKENS={};       // host: seat index -> full client token
+let CONN='off';      // broker connection status for status dot
+
+function hostRoom(n){
+  ROLE='host';ROOM=randCode(5);TOKENS={};G=null;
+  LOBBY={n,seats:[...Array(n)].map((_,i)=>({name:'Player '+(i+1),kind:'open',tid:null})),started:false};
+  NET=mqttClient({onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');pushLobby()}renderAll()}});
+  NET.subscribe(tp()+'/act');
+  renderAll();
+}
+function pushLobby(){
+  if(!NET)return;
+  if(G)broadcast();
+  else NET.publish(tp()+'/pub',JSON.stringify({phase:'lobby',lobby:{n:LOBBY.n,seats:LOBBY.seats}}),true);
+}
+function hostMsg(topic,payload){
+  if(topic!==tp()+'/act')return;
+  let m;try{m=JSON.parse(payload)}catch(e){return}
+  if(!m||!m.a)return;
+  if(m.a.type==='claim'){
+    if(!LOBBY||LOBBY.started)return;
+    let s=LOBBY.seats[m.a.seat];
+    if(!s)return;
+    // idempotent re-claim by same token (client refresh)
+    if(s.kind==='remote'&&s.tid!==String(m.token).slice(0,8))return;
+    if(s.kind==='table')return;
+    s.kind='remote';s.name=String(m.a.name||'Player').slice(0,18)||'Player';s.tid=String(m.token).slice(0,8);
+    TOKENS[m.a.seat]=m.token;
+    pushLobby();renderAll();
+    return;
+  }
+  if(m.a.type==='release'){
+    if(!LOBBY||LOBBY.started)return;
+    let s=LOBBY.seats[m.a.seat];
+    if(s&&s.kind==='remote'&&s.tid===String(m.token).slice(0,8)){s.kind='open';s.tid=null;delete TOKENS[m.a.seat];pushLobby();renderAll()}
+    return;
+  }
+  // in-game actions: token must match claimed seat
+  if(!G)return;
+  if(G.seats[m.seat]&&G.seats[m.seat].kind==='remote'&&TOKENS[m.seat]===m.token&&typeof m.seat==='number'){
+    if(apply(m.seat,m.a)!==false)postApply();
+  }
+}
+function hostStart(coach){
+  if(!LOBBY||LOBBY.started)return;
+  let order=shuffle([...Array(LOBBY.n).keys()]);
+  let seats=order.map(i=>{let s=LOBBY.seats[i];return{kind:s.kind==='remote'?'remote':'table',name:s.name,tid:s.tid}});
+  let newTokens={};order.forEach((oldI,newI)=>{if(TOKENS[oldI]!==undefined)newTokens[newI]=TOKENS[oldI]});
+  TOKENS=newTokens;LOBBY.started=true;LOBBY.tokens=TOKENS;
+  newGame(seats,coach);
+  postApply();
+}
+
+function joinRoom(code,rejoinToken){
+  ROLE='remote';ROOM=code.toUpperCase();G=null;PRIV=null;MYSEAT=null;
+  TOKEN=rejoinToken||('t'+randCode(12));
+  try{sessionStorage.setItem('hh-join',JSON.stringify({room:ROOM,token:TOKEN}))}catch(e){}
+  NET=mqttClient({onMessage:clientMsg,onStatus:s=>{CONN=s;renderAll()}});
+  NET.subscribe(tp()+'/pub');
+  renderAll();
+}
+function clientMsg(topic,payload){
+  let m;try{m=JSON.parse(payload)}catch(e){return}
+  if(topic===tp()+'/pub'){
+    G=m;
+    if(G.phase!=='lobby'&&G.seats){
+      let mine=G.seats.findIndex(s=>s.tid===TOKEN.slice(0,8));
+      if(mine>=0&&mine!==MYSEAT){MYSEAT=mine;NET.subscribe(tp()+'/seat/'+mine)}
+    }
+    mergePriv();renderAll();
+    return;
+  }
+  if(MYSEAT!==null&&topic===tp()+'/seat/'+MYSEAT){PRIV=m;mergePriv();renderAll()}
+}
+function mergePriv(){
+  if(ROLE!=='remote'||!G||G.phase==='lobby'||MYSEAT===null||!PRIV)return;
+  let p=G.players&&G.players[MYSEAT];
+  if(p){p.res=PRIV.res;p.dev=PRIV.dev;p.newDev=PRIV.newDev;p.vpDev=PRIV.vpDev}
+}
+function claimSeat(seat,name){act({type:'claim',seat,name})}
+function leaveNet(){if(NET){NET.close();NET=null}ROLE='local';ROOM=null;G=null;PRIV=null;MYSEAT=null;LOBBY=null;CONN='off'}
+
+/* my seat on this device: remote -> MYSEAT; host/local -> whichever seat acts on the table */
+function mySeatHere(){return ROLE==='remote'?MYSEAT:actorSeat()}
+function seatIsHere(i){
+  if(ROLE==='remote')return i===MYSEAT;
+  return G&&G.seats&&G.seats[i]&&G.seats[i].kind!=='remote';
+}
+/* ================= views ================= */
+const UI={screen:'home'};
+let openKey=null;
+
+function actorDevice(){ // this device currently controls the required board input
+  if(!G||G.phase==='lobby')return false;
+  const a=actorSeat();
+  if(a===null||a===undefined)return false;
+  if(ROLE==='remote')return a===MYSEAT&&!G.trade;
+  return seatIsHere(a)&&revealedSeat===a&&!G.trade;
+}
+function myTurnDevice(){
+  if(!G)return false;
+  if(ROLE==='remote')return G.turn===MYSEAT;
+  return seatIsHere(G.turn)&&revealedSeat===G.turn;
+}
+function viewSeat(){ // whose hand this device may show
+  if(ROLE==='remote')return MYSEAT;
+  if(G&&G.phase==='discard')return null; // hands stay hidden while people discard
+  if(revealedSeat!==null&&G&&G.seats&&seatIsHere(revealedSeat))return revealedSeat;
+  return null;
+}
+
+function renderAll(){
+  if(UI.screen==='game'&&(!G||G.phase==='lobby')&&ROLE!=='remote')UI.screen='home';
+  if(ROLE==='remote'&&G&&G.phase!=='lobby')UI.screen='game';
+  if(ROLE==='host'&&LOBBY&&LOBBY.started&&G)UI.screen='game';
+  ({home:renderHome,'local-setup':renderLocalSetup,'host-lobby':renderHostLobby,join:renderJoin,game:renderGame})[UI.screen]();
+}
+
+/* ---------- board svg ---------- */
+function terrainArt(t,x,y){
+if(t.type==='wood'){const tr=(a,b,s)=>`<g transform="translate(${a} ${b}) scale(${s})"><rect x="-2" y="5" width="4" height="9" rx="1.5" fill="#5d4030"/><path d="M0 -17 L9 -1 L-9 -1 Z" fill="#2a5f3b"/><path d="M0 -9 L11 8 L-11 8 Z" fill="#357049"/></g>`;return `<g class="tile-art">${tr(x-23,y-8,.85)+tr(x+22,y-6,.8)+tr(x,y-18,1.05)}</g>`}
+if(t.type==='sheep'){const sh=(a,b,s)=>`<g transform="translate(${a} ${b}) scale(${s})"><ellipse cx="0" cy="0" rx="11" ry="7.5" fill="#f8f3e7"/><circle cx="-6" cy="-4.5" r="3.5" fill="#f8f3e7"/><circle cx="2" cy="-6" r="4" fill="#f8f3e7"/><circle cx="8" cy="-3" r="3.2" fill="#f8f3e7"/><circle cx="11.5" cy="-1" r="3" fill="#57504a"/><rect x="-7" y="6" width="2" height="5" rx="1" fill="#57504a"/><rect x="4" y="6" width="2" height="5" rx="1" fill="#57504a"/></g>`;return `<g class="tile-art">${sh(x-14,y-18,.8)+sh(x+11,y-7,.95)}</g>`}
+if(t.type==='wheat'){const st=(a,b,r)=>`<g transform="translate(${a} ${b}) rotate(${r})"><path d="M0 14 C -1 4 -1 -4 0 -14" stroke="#7c5d18" stroke-width="1.8" fill="none"/><ellipse cx="-3.4" cy="-9" rx="3.1" ry="1.8" transform="rotate(-38 -3.4 -9)" fill="#f7e6ae"/><ellipse cx="3.4" cy="-9" rx="3.1" ry="1.8" transform="rotate(38 3.4 -9)" fill="#f7e6ae"/><ellipse cx="-3.4" cy="-3" rx="3.1" ry="1.8" transform="rotate(-38 -3.4 -3)" fill="#f7e6ae"/><ellipse cx="3.4" cy="-3" rx="3.1" ry="1.8" transform="rotate(38 3.4 -3)" fill="#f7e6ae"/><ellipse cx="0" cy="-14" rx="2" ry="3" fill="#f7e6ae"/></g>`;return `<g class="tile-art">${st(x-17,y-9,-10)+st(x,y-12,0)+st(x+17,y-9,10)}</g>`}
+if(t.type==='brick'){const B=(a,b)=>`<rect x="${a}" y="${b}" width="15" height="8" rx="2" fill="#8f4934" stroke="#e3c4a2" stroke-width="1.2"/>`;return `<g class="tile-art">${B(x-25,y-2)+B(x-7.5,y-2)+B(x+10,y-2)+B(x-16.5,y-12)+B(x+1.5,y-12)+B(x-7.5,y-22)}</g>`}
+if(t.type==='ore')return `<g class="tile-art"><path d="M${x-28} ${y+4} L${x-10} ${y-22} L${x+8} ${y+4} Z" fill="#71808d"/><path d="M${x-14.5} ${y-15.5} L${x-10} ${y-22} L${x-5.5} ${y-15.5} L${x-9.5} ${y-12.8} Z" fill="#eef2f5"/><path d="M${x-2} ${y+4} L${x+14} ${y-14} L${x+28} ${y+4} Z" fill="#8b99a5"/><path d="M${x+10.2} ${y-9.5} L${x+14} ${y-14} L${x+17.8} ${y-9.5} L${x+13.8} ${y-7.3} Z" fill="#eef2f5"/></g>`;
+if(t.type==='desert')return `<g class="tile-art"><path d="M${x-26} ${y-4} q 13 -14 26 0 t 26 0" stroke="#c4a86b" stroke-width="2.5" fill="none"/><path d="M${x-20} ${y+8} q 10 -10 20 0 t 20 0" stroke="#c4a86b" stroke-width="2.5" fill="none"/><circle cx="${x+17}" cy="${y-22}" r="6" fill="#f3d98b" stroke="#d9bd74" stroke-width="1.5"/></g>`;
+return ''}
+function robberSVG(x,y){return `<g class="pc"><ellipse cx="${x}" cy="${y+13}" rx="10" ry="3.4" fill="#00000030"/><path d="M${x-8} ${y+13} q-1.5-13 4.5-17.5 a6.4 6.4 0 1 1 7 0 q6 4.5 4.5 17.5 z" fill="#333f47" stroke="#f6f0e1" stroke-width="1.8"/></g>`}
+function roadSVG(e){let a=G.nodes[e.a],b=G.nodes[e.b],t=.17,x1=a.x+(b.x-a.x)*t,y1=a.y+(b.y-a.y)*t,x2=b.x-(b.x-a.x)*t,y2=b.y-(b.y-a.y)*t;return `<line class="road-o" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="road ${G.players[e.owner].color}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+function piece(n){let c=G.players[n.owner].color,x=n.x,y=n.y;
+if(n.city)return `<g class="pc"><path d="M${x-15} ${y+11} v-11 h9 v-8 l6.5 -6.5 6.5 6.5 v19 z" fill="var(--${c})" stroke="#fffdf9" stroke-width="2" stroke-linejoin="round"/><path d="M${x-6} ${y-8} l6.5 -6.5 6.5 6.5 z" fill="var(--${c}-d)"/><rect x="${x-12.5}" y="${y+3}" width="4" height="4.5" rx="1" fill="#fffdf9" opacity=".9"/><rect x="${x-1}" y="${y-3.5}" width="4" height="4" rx="1" fill="#fffdf9" opacity=".9"/><rect x="${x-1}" y="${y+3}" width="4" height="4" rx="1" fill="#fffdf9" opacity=".9"/></g>`;
+return `<g class="pc"><path d="M${x-9} ${y+10} v-8 l9 -8 9 8 v8 z" fill="var(--${c})" stroke="#fffdf9" stroke-width="2" stroke-linejoin="round"/><path d="M${x-11} ${y+2.5} l11 -9.5 11 9.5 z" fill="var(--${c}-d)"/><rect x="${x-2.5}" y="${y+4}" width="5" height="6" rx="1" fill="#fffdf9" opacity=".9"/></g>`}
+function boardSVG(){
+  const seat=ROLE==='remote'?MYSEAT:actorSeat();
+  const canPlace=actorDevice();
+  let out=`<defs><radialGradient id="sea" cx="50%" cy="42%" r="78%"><stop offset="0%" stop-color="#a3ccd8"/><stop offset="100%" stop-color="#74a9be"/></radialGradient><linearGradient id="g-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#579161"/><stop offset="100%" stop-color="#3f7a50"/></linearGradient><linearGradient id="g-sheep" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#adc981"/><stop offset="100%" stop-color="#93b56a"/></linearGradient><linearGradient id="g-wheat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e9c465"/><stop offset="100%" stop-color="#d8a844"/></linearGradient><linearGradient id="g-brick" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cf8963"/><stop offset="100%" stop-color="#ba6f4f"/></linearGradient><linearGradient id="g-ore" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9aa8b2"/><stop offset="100%" stop-color="#7f8f9b"/></linearGradient><linearGradient id="g-desert" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ead7a6"/><stop offset="100%" stop-color="#dbc48c"/></linearGradient></defs>`;
+  out+=`<rect x="2" y="2" width="776" height="586" rx="30" fill="url(#sea)"/><rect x="2" y="2" width="776" height="586" rx="30" fill="none" stroke="#5e97ad" stroke-width="2" opacity=".5"/>`;
+  out+=[[90,90],[690,120],[110,470],[665,455],[390,38],[380,556]].map(([wx,wy])=>`<path d="M${wx-16} ${wy} q8 -7 16 0 t16 0" stroke="#ffffff55" stroke-width="2.5" fill="none"/>`).join('');
+  out+=G.tiles.map((t,i)=>{
+    let[x,y]=center(t),dots={2:1,12:1,3:2,11:2,4:3,10:3,5:4,9:4,6:5,8:5}[t.num]||0;
+    return `<polygon class="hex ${t.type}" points="${hexPoints(t)}"/>`+terrainArt(t,x,y)
+      +(t.num?`<circle cx="${x}" cy="${y+21.5}" r="19" fill="#00000018"/><circle class="num" cx="${x}" cy="${y+20}" r="19"/><text class="numtext ${t.num===6||t.num===8?'hotnum':''}" x="${x}" y="${y+17}">${t.num}</text>${[...Array(dots)].map((_,d)=>`<circle class="dot ${t.num===6||t.num===8?'hotdot':''}" cx="${x+(d-(dots-1)/2)*5.5}" cy="${y+28}" r="1.7"/>`).join('')}`:'')
+      +(G.robber===i?robberSVG(t.num?x-27:x,t.num?y+8:y+2):'');
+  }).join('');
+  G.portEdges.forEach((ei,i)=>{
+    let e=G.edges[ei],a=G.nodes[e.a],b=G.nodes[e.b],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=mx-CX,dy=my-CY,L=Math.hypot(dx,dy)||1,px=mx+dx/L*30,py=my+dy/L*30,l=G.ports[i],res=KEY[l];
+    out+=`<line class="plank" x1="${a.x}" y1="${a.y}" x2="${px}" y2="${py}"/><line class="plank" x1="${b.x}" y1="${b.y}" x2="${px}" y2="${py}"/><circle class="portb" cx="${px}" cy="${py}" r="15"/>`+(res?`<circle cx="${px}" cy="${py-6.5}" r="4.2" fill="${RCOL[res]}"/><text class="porttext" x="${px}" y="${py+7}">2:1</text>`:`<text class="porttext" x="${px}" y="${py+4}">3:1</text>`);
+  });
+  const wantRoad=canPlace&&(move==='road'||(G.phase==='setup'&&G.awaitRoad));
+  const wantSettle=canPlace&&(move==='settle'||(G.phase==='setup'&&!G.awaitRoad));
+  out+=G.edges.map((e,i)=>{
+    let a=G.nodes[e.a],b=G.nodes[e.b];
+    let legal=wantRoad&&legalRoad(i,seat);
+    return `${e.owner!==null?roadSVG(e):''}<line class="edge-hit ${legal?'legal':''}" data-edge="${i}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+  }).join('');
+  out+=G.nodes.map((n,i)=>{
+    let legal=(wantSettle&&legalSettlement(i,seat))||(canPlace&&move==='city'&&n.owner===seat&&!n.city);
+    return `${n.owner!==null?piece(n):''}<circle class="node-hit ${legal?'legal':''}" data-node="${i}" cx="${n.x}" cy="${n.y}" r="11"/>`;
+  }).join('');
+  if(canPlace&&G.phase==='robber')out+=G.tiles.map((t,i)=>i!==G.robber?`<polygon class="robber-hit" data-tile="${i}" points="${hexPoints(t)}"/>`:'').join('');
+  return out;
+}
+
+/* ---------- game screen ---------- */
+function phaseHint(){
+  const names=G.players.map(p=>p.name);
+  const act=actorSeat(),actName=names[act]||'';
+  if(G.phase==='setup')return `Setup — ${actName} places a ${G.awaitRoad?'route':'home'}`;
+  if(G.phase==='roll')return `${actName} rolls (or plays a Knight)`;
+  if(G.phase==='discard')return `Waiting for discards: ${Object.keys(G.discards).map(i=>names[i]).join(', ')}`;
+  if(G.phase==='robber')return `${actName} moves the robber`;
+  if(G.phase==='steal')return `${actName} picks who to rob`;
+  if(G.trade)return `Trade offer for ${names[G.trade.to]}`;
+  if(G.phase==='over')return 'Game over';
+  return `${actName} builds, trades… or ends the turn`;
+}
+function costIcons(c){return R.filter(r=>c[r]).map(r=>RSVG[r].repeat(c[r])).join('')}
+function actionButtonsHTML(){
+  if(ROLE!=='remote'&&viewSeat()===null&&!myTurnDevice()){
+    const t=G.seats[G.turn];
+    if(t&&t.kind==='remote'&&['roll','action'].includes(G.phase))return `<div class="notice">${esc(G.players[G.turn].name)} is playing from their phone.</div>`;
+  }
+  if(ROLE==='remote'&&!myTurnDevice()){
+    return `<div class="notice">Waiting for ${esc(G.players[G.turn].name)}… Your cards stay live below.</div>`;
+  }
+  if(!myTurnDevice())return `<div class="notice">${esc(phaseHint())}.</div>`;
+  const p=G.players[G.turn],pre=G.phase==='roll';
+  if(G.phase==='setup')return '';
+  if(G.phase==='robber')return `<div class="notice">Tap any other land to move the robber.</div>`;
+  if(G.phase==='steal')return `<div class="notice">Pick a player to rob.</div>`;
+  if(G.phase==='discard')return `<div class="notice">Waiting for discards…</div>`;
+  const dis=(c,extra)=>(pre||extra||!afford(p,c))?'disabled':'';
+  return `${pre?`<button class="btn" id="roll">🎲 Roll dice</button>`:''}
+  <button class="btn ghost ${move==='road'?'soft':''}" id="b-road" ${G.freeRoads>0?'':dis(COSTS.road,p.roads<=0)}>Route <span class="cost-ic">${G.freeRoads>0?'free ×'+G.freeRoads:costIcons(COSTS.road)}</span></button>
+  <button class="btn ghost" id="b-settle" ${dis(COSTS.settlement,p.settles<=0)}>Home <span class="cost-ic">${costIcons(COSTS.settlement)}</span></button>
+  <button class="btn ghost" id="b-city" ${dis(COSTS.city,p.cities<=0||!G.nodes.some(n=>n.owner===G.turn&&!n.city))}>City <span class="cost-ic">${costIcons(COSTS.city)}</span></button>
+  <button class="btn ghost" id="b-buy" ${dis(COSTS.dev,!G.deckCount&&!(G.deck&&G.deck.length))}>Buy dev <span class="cost-ic">${costIcons(COSTS.dev)}</span></button>
+  <button class="btn ghost" id="b-play" ${(playableDev(p).length===0||G.devPlayed)?'disabled':''}>Play dev card</button>
+  <button class="btn ghost" id="b-bank" ${pre?'disabled':''}>Bank trade</button>
+  <button class="btn ghost" id="b-trade" ${pre||G.trade?'disabled':''}>Offer trade</button>
+  <button class="btn" id="b-end" ${pre?'disabled':''}>End turn ▸</button>`;
+}
+function trayHTML(){
+  const vs=viewSeat();
+  if(vs===null){
+    const msg=ROLE==='remote'?'Connecting to your seat…':(G.seats.some(s=>s.kind==='remote')?'Players see their own cards on their phones.':'Hands stay private — the pass screen reveals them.');
+    return `<div class="watch-note">${msg}</div>`;
+  }
+  const p=G.players[vs];
+  if(!p.res)return `<div class="watch-note">Loading your hand…</div>`;
+  const myVP=publicVP(vs)+(p.vpDev||0);
+  return `<div class="hand-title"><div><strong>${esc(p.name)}</strong><small> · your hand</small></div><small>${myVP} VP${p.vpDev?` (${p.vpDev} hidden)`:''} · ${sum(p.res)} cards</small></div>
+  <div class="cards">${R.map(r=>`<div class="rcard ${r} ${p.res[r]?'':'dim'}"><span class="chip">${RSVG[r]}</span><span>${NAME[r]}</span><b>${p.res[r]}</b></div>`).join('')}
+  ${p.dev.length?`<div class="rcard devc" id="devPeek"><span class="chip">${DEVSVG}</span><span>Dev cards</span><b>${p.dev.length}</b></div>`:''}</div>`;
+}
+function renderGame(){
+  if(!G){renderHome();return}
+  // stale privacy reveal: a hand stays visible only while its owner is the one acting here
+  if(ROLE!=='remote'&&revealedSeat!==null){
+    const still=(G.turn===revealedSeat&&['roll','action','robber','steal'].includes(G.phase))
+      ||(G.phase==='setup'&&G.setupSeq[G.setupStep]===revealedSeat);
+    if(!still)revealedSeat=null;
+  }
+  if(G.freeRoads>0&&myTurnDevice()&&G.phase==='action')move='road';
+  if(G.phase==='action'&&!myTurnDevice())move=null;
+  const p=G.players[G.turn];
+  const roomPill=ROOM?`<span class="pill"><span class="conn-dot ${CONN==='on'?'on':''}"></span> ${ROOM}</span>`:'';
+  $('#app').innerHTML=`<div class="game">
+  <header class="top">
+    <div><div class="turn-name"><span class="badge ${p.color}">${G.turn+1}</span> ${esc(p.name)}</div>
+    <div class="phase-hint">${esc(phaseHint())}</div></div>
+    <div id="dice" class="dice"><span class="die">${dieFace(G.dice[0])}</span><span class="die">${dieFace(G.dice[1])}</span></div>
+    <div class="bank-row">${R.map(r=>`<span class="pill" title="${NAME[r]} left in bank">${RSVG[r]} ${G.bank[r]}</span>`).join('')}<span class="pill" title="Development cards left">${DEVSVG} ${G.deck?G.deck.length:G.deckCount}</span></div>
+    ${roomPill}
+    <button class="btn ghost small" id="guideBtn">How to play</button>
+    <button class="btn ghost small" id="menuBtn">☰</button>
+  </header>
+  <main class="layout">
+    <aside class="panel side"><h4>Players</h4>${G.players.map((x,i)=>`<div class="p-row ${i===G.turn?'active':''}"><span class="badge ${x.color}">${i+1}</span> <span class="pname">${esc(x.name)}</span> ${G.seats[i].kind==='remote'?'📱':''}<br><small>${publicVP(i)} VP · ${resCount(x)} cards · ${devCount(x)} dev</small><br><small>Knights ${x.knights} · Route ${roadLen(i)}</small>${G.longest===i?'<br><span class="award">★ Longest Route</span>':''}${G.largest===i?'<br><span class="award">★ Largest Force</span>':''}</div>`).join('')}</aside>
+    <section class="board-wrap"><svg class="board" viewBox="0 0 780 590" aria-label="game board">${boardSVG()}</svg></section>
+    <aside class="right-col">
+      <section class="panel actions"><h4>Actions</h4>${actionButtonsHTML()}</section>
+      <section class="panel log"><h4>Events</h4>${G.log.slice(0,15).map(x=>`<div class="entry">${esc(x)}</div>`).join('')}</section>
+    </aside>
+  </main>
+  <footer class="tray">${trayHTML()}</footer>
+  </div>`;
+  // dice animation on new roll
+  if(G.rollSeq!==seenRoll){seenRoll=G.rollSeq;const d=$('#dice');d.classList.add('rolling');setTimeout(()=>d&&d.classList.remove('rolling'),420)}
+  wireGame();
+  runPrompts();
+  renderCoach();
+}
+function wireGame(){
+  $('#guideBtn').onclick=showGuide;
+  $('#menuBtn').onclick=showMenu;
+  $$('[data-node]').forEach(e=>e.onclick=()=>nodeClick(+e.dataset.node));
+  $$('[data-edge]').forEach(e=>e.onclick=()=>edgeClick(+e.dataset.edge));
+  $$('[data-tile]').forEach(e=>e.onclick=()=>act({type:'moveRobber',tile:+e.dataset.tile}));
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
+  on('roll',()=>act({type:'roll'}));
+  on('b-road',()=>toggleMove('road','Tap a glowing route on the board.'));
+  on('b-settle',()=>toggleMove('settle','Tap a glowing intersection.'));
+  on('b-city',()=>toggleMove('city','Tap one of your homes to upgrade it.'));
+  on('b-buy',()=>act({type:'buyDev'}));
+  on('b-play',playPick);
+  on('b-bank',bankTradeModal);
+  on('b-trade',playerTradeModal);
+  on('b-end',()=>{move=null;act({type:'endTurn'})});
+  on('devPeek',devPeek);
+}
+function toggleMove(m,hint){move=(move===m)?null:m;renderGame();if(move)toast(hint)}
+function nodeClick(i){
+  if(!actorDevice())return;
+  const seat=ROLE==='remote'?MYSEAT:actorSeat();
+  if(G.phase==='setup'&&!G.awaitRoad&&legalSettlement(i,seat))return act({type:'setupNode',node:i});
+  if(move==='settle'&&legalSettlement(i,seat)){move=null;return act({type:'build',kind:'settle',idx:i})}
+  if(move==='city'&&G.nodes[i].owner===seat&&!G.nodes[i].city){move=null;return act({type:'buildCity',node:i})}
+}
+function edgeClick(i){
+  if(!actorDevice())return;
+  const seat=ROLE==='remote'?MYSEAT:actorSeat();
+  if(G.phase==='setup'&&G.awaitRoad&&legalRoad(i,seat))return act({type:'setupEdge',edge:i});
+  if(move==='road'&&legalRoad(i,seat)){if(G.freeRoads<=1)move=null;return act({type:'build',kind:'road',idx:i})}
+}
+function devPeek(){
+  const vs=viewSeat();if(vs===null)return;
+  const p=G.players[vs],c={};p.dev.forEach(x=>c[x]=(c[x]||0)+1);
+  const DESC={Knight:'Move the robber and rob a neighbour. Playable even before you roll.','Road Builder':'Place two routes for free.',Plenty:'Take any two resources from the bank.',Monopoly:'Name a resource — every opponent hands you all of theirs.'};
+  modal(`<h2>Your development cards</h2>${Object.entries(c).map(([k,n])=>`<p><b>${k}${n>1?` ×${n}`:''}</b>${p.newDev.includes(k)?' <small class="muted">(new — playable next turn)</small>':''}<br><span class="muted">${DESC[k]}</span></p>`).join('')}${p.vpDev?`<p><b>Victory Point ×${p.vpDev}</b><br><span class="muted">Hidden points — they count automatically.</span></p>`:''}`);
+}
+function playPick(){
+  const p=G.players[G.turn];
+  let cards=playableDev(p);
+  if(G.phase==='roll')cards=cards.filter(([c])=>c==='Knight');
+  if(!cards.length)return toast('Only a Knight can be played before rolling.');
+  modal(`<h2>Play a development card</h2>${cards.map(([c,n])=>`<button class="btn" data-dev="${c}">${c}${n>1?` ×${n}`:''}</button>`).join('')}`);
+  $$('[data-dev]').forEach(b=>b.onclick=()=>{
+    const c=b.dataset.dev;closeModal();
+    if(c==='Knight')return act({type:'playDev',card:'Knight'});
+    if(c==='Road Builder')return act({type:'playDev',card:'Road Builder'});
+    if(c==='Plenty')return plentyModal();
+    if(c==='Monopoly')return monopolyModal();
+  });
+}
+function plentyModal(){
+  let a=[];
+  const draw=()=>{modal(`<h2>Year of Plenty</h2><p>Take any two resources from the bank.</p><div class="resource-grid">${R.map(r=>`<div class="choose ${r} ${G.bank[r]?'':'dim'}" data-take="${r}">${RSVG[r]}${NAME[r]}</div>`).join('')}</div><p>${a.length?`Chosen: ${a.map(r=>NAME[r]).join(' + ')}`:'Pick two.'}</p>`);
+    $$('[data-take]').forEach(e=>e.onclick=()=>{const r=e.dataset.take;if(a.length<2&&G.bank[r]){a.push(r);if(a.length===2){closeModal();act({type:'playDev',card:'Plenty',take:a})}else draw()}})};
+  draw();
+}
+function monopolyModal(){
+  modal(`<h2>Monopoly</h2><p>Name a resource. Every opponent gives you all of theirs.</p><div class="resource-grid">${R.map(r=>`<div class="choose ${r}" data-mon="${r}">${RSVG[r]}${NAME[r]}</div>`).join('')}</div>`);
+  $$('[data-mon]').forEach(e=>e.onclick=()=>{closeModal();act({type:'playDev',card:'Monopoly',resource:e.dataset.mon})});
+}
+function bankTradeModal(){
+  const seat=G.turn,p=G.players[seat];
+  let give=null,want=null;
+  const draw=()=>{
+    const rates=Object.fromEntries(R.map(r=>[r,bankRate(seat,r)]));
+    modal(`<h2>Bank trade</h2><p>Your rate per resource is shown — harbors you’ve settled improve it.</p>
+    <p><b>Give</b></p><div class="resource-grid">${R.map(r=>`<div class="choose ${r} ${p.res[r]>=rates[r]?'':'dim'} ${give===r?'selected':''}" data-g="${r}">${RSVG[r]}${rates[r]}:1</div>`).join('')}</div>
+    <p><b>Receive</b></p><div class="resource-grid">${R.map(r=>`<div class="choose ${r} ${G.bank[r]<1||r===give?'dim':''} ${want===r?'selected':''}" data-w="${r}">${RSVG[r]}${NAME[r]}</div>`).join('')}</div>
+    <button class="btn" id="go" ${give&&want&&want!==give?'':'disabled'}>Trade ${give?rates[give]+' '+NAME[give]:''} → 1 ${want?NAME[want]:''}</button>`);
+    $$('[data-g]').forEach(e=>e.onclick=()=>{if(p.res[e.dataset.g]>=rates[e.dataset.g]){give=e.dataset.g;if(want===give)want=null;draw()}});
+    $$('[data-w]').forEach(e=>e.onclick=()=>{if(G.bank[e.dataset.w]>=1&&e.dataset.w!==give){want=e.dataset.w;draw()}});
+    const go=$('#go');if(go)go.onclick=()=>{closeModal();act({type:'bankTrade',give:{[give]:rates[give]},want})};
+  };
+  draw();
+}
+function playerTradeModal(){
+  const p=G.players[G.turn],others=G.players.map((x,i)=>i).filter(i=>i!==G.turn);
+  modal(`<h2>Offer a trade</h2><p>They’ll answer privately on their own screen.</p>
+  <label>To <select id="target">${others.map(i=>`<option value="${i}">${esc(G.players[i].name)}</option>`).join('')}</select></label>
+  <p><b>You give</b></p><div class="formline">${R.map(r=>`<label>${RSVG[r]}<input data-g="${r}" type="number" min="0" max="${p.res[r]}" value="0"></label>`).join('')}</div>
+  <p><b>You ask for</b></p><div class="formline">${R.map(r=>`<label>${RSVG[r]}<input data-a="${r}" type="number" min="0" value="0"></label>`).join('')}</div>
+  <button class="btn" id="offer">Send offer</button>`);
+  $('#offer').onclick=()=>{
+    let give=fresh(),ask=fresh();
+    $$('[data-g]').forEach(x=>give[x.dataset.g]=Math.max(0,+x.value||0));
+    $$('[data-a]').forEach(x=>ask[x.dataset.a]=Math.max(0,+x.value||0));
+    if(!sum(give)||!sum(ask)||R.some(r=>give[r]>p.res[r]))return toast('Offer needs cards on both sides, from what you hold.');
+    closeModal();act({type:'offerTrade',to:+$('#target').value,give,ask});
+  };
+}
+/* ---------- forced prompts (state-driven) ---------- */
+function promptSync(desired){
+  if(desired&&openKey===desired.key)return;
+  if(!desired&&openKey===null)return;
+  closeModal();openKey=desired?desired.key:null;
+  if(desired)desired.open();
+}
+function runPrompts(){
+  let d=null;
+  if(G.phase==='over')d={key:'over',open:victoryModal};
+  else if(ROLE==='remote')d=phonePrompt();
+  else d=tablePrompt();
+  promptSync(d);
+}
+function tradeKey(t){return `trade-${t.from}-${t.to}-${R.map(r=>(t.give[r]||0)+'.'+(t.ask[r]||0)).join('')}`}
+function tablePrompt(){
+  if(G.phase==='setup'){
+    const a=G.setupSeq[G.setupStep];
+    if(seatIsHere(a)&&revealedSeat!==a)return{key:'setup-'+G.setupStep,open:()=>handoffScreen(G.players[a].name,G.setupStep>=G.players.length?'Place your second home — it collects a card from each land it touches.':'Place your first home, then a route from it.',()=>{revealedSeat=a;renderGame()})};
+    return null;
+  }
+  if(G.phase==='discard'){
+    const seats=Object.keys(G.discards).map(Number).filter(seatIsHere);
+    if(seats.length){
+      const s=seats[0],need=G.discards[s];
+      return{key:'discard-'+s,open:()=>handoffScreen(G.players[s].name,`A 7 was rolled — you hold too many cards and must discard ${need}.`,()=>discardModal(s,need))};
+    }
+    return{key:'discard-wait',open:()=>modal(`<h2>Waiting…</h2><p>Phone players are choosing their discards.</p>`,true)};
+  }
+  if(G.trade){
+    const t=G.trade;
+    if(seatIsHere(t.to))return{key:tradeKey(t),open:()=>handoffScreen(G.players[t.to].name,`${G.players[t.from].name} offers you a trade.`,tradeRespondModal)};
+    return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[t.to].name)} is deciding privately…</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'},t.from)}};
+  }
+  if((G.phase==='robber'||G.phase==='steal')&&seatIsHere(G.turn)&&revealedSeat!==G.turn)
+    return{key:'rob-'+G.rollSeq+'-'+G.phase,open:()=>handoffScreen(G.players[G.turn].name,'The robber awaits your orders.',()=>{revealedSeat=G.turn;renderGame()})};
+  if(G.phase==='steal'&&seatIsHere(G.turn))return{key:'steal-'+G.rollSeq,open:stealModal};
+  if(['roll','action'].includes(G.phase)&&seatIsHere(G.turn)&&revealedSeat!==G.turn)
+    return{key:'turn-'+G.turn+'-'+G.round,open:()=>handoffScreen(G.players[G.turn].name,'Your turn — your cards appear once you tap.',()=>{revealedSeat=G.turn;renderGame()})};
+  return null;
+}
+function phonePrompt(){
+  if(MYSEAT===null)return null;
+  if(G.phase==='discard'&&G.discards[MYSEAT])return{key:'discard-'+MYSEAT+'-'+G.rollSeq,open:()=>discardModal(MYSEAT,G.discards[MYSEAT])};
+  if(G.trade&&G.trade.to===MYSEAT)return{key:tradeKey(G.trade),open:tradeRespondModal};
+  if(G.trade&&G.trade.from===MYSEAT)return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[G.trade.to].name)} is deciding privately…</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'})}};
+  if(G.phase==='steal'&&G.turn===MYSEAT)return{key:'steal-'+G.rollSeq,open:stealModal};
+  return null;
+}
+function discardModal(seat,need){
+  const p=G.players[seat];
+  let chosen=fresh();
+  const draw=()=>{
+    modal(`<h2>Discard ${need} cards</h2><p class="muted">The robber punishes big hands: over 7 cards means half go back.</p><p><b>${sum(chosen)} of ${need} selected</b> — tap stacks to choose, tap again to undo.</p>
+    <div class="resource-grid">${R.map(r=>`<div class="choose ${r} ${p.res[r]?'':'dim'} ${chosen[r]?'selected':''}" data-r="${r}">${RSVG[r]}${chosen[r]?'-'+chosen[r]:''}<br>${p.res[r]-chosen[r]} left</div>`).join('')}</div>
+    <button class="btn" id="confirm" ${sum(chosen)!==need?'disabled':''}>Discard</button>`,true);
+    $$('[data-r]').forEach(e=>e.onclick=()=>{
+      const r=e.dataset.r;
+      if(chosen[r]>0&&(chosen[r]===p.res[r]||sum(chosen)===need))chosen[r]--;
+      else if(chosen[r]<p.res[r]&&sum(chosen)<need)chosen[r]++;
+      draw();
+    });
+    $('#confirm').onclick=()=>{openKey=null;closeModal();act({type:'discard',sel:chosen},seat)};
+  };
+  draw();
+}
+function stealModal(){
+  modal(`<h2>Rob a neighbour</h2><p>Take one random card. Its identity stays secret.</p>${G.stealFrom.map(i=>`<button class="btn" data-steal="${i}">${esc(G.players[i].name)} · ${resCount(G.players[i])} cards</button>`).join('')}`,true);
+  $$('[data-steal]').forEach(b=>b.onclick=()=>{openKey=null;closeModal();act({type:'steal',victim:+b.dataset.steal})});
+}
+function tradeRespondModal(){
+  const t=G.trade,me=G.players[t.to],from=G.players[t.from];
+  const can=me.res&&R.every(r=>me.res[r]>=(t.ask[r]||0));
+  const list=o=>R.filter(r=>o[r]).map(r=>`${o[r]} ${NAME[r].toLowerCase()}`).join(' + ')||'nothing';
+  modal(`<h2>${esc(from.name)} offers a trade</h2>
+  <div class="notice">You give: <b>${list(t.ask)}</b><br>You receive: <b>${list(t.give)}</b></div>
+  ${can?'':'<p class="muted">You don’t have the cards they’re asking for.</p>'}
+  <button class="btn" id="yes" ${can?'':'disabled'}>Accept</button>
+  <button class="btn ghost" id="no">Decline</button>`,true);
+  $('#yes').onclick=()=>{openKey=null;closeModal();act({type:'respondTrade',accept:true},t.to)};
+  $('#no').onclick=()=>{openKey=null;closeModal();act({type:'respondTrade',accept:false},t.to)};
+}
+function victoryModal(){
+  const w=G.players[G.winner];
+  modal(`<h2>🏆 ${esc(w.name)} wins!</h2><p>First to ten points, on their own turn.</p>
+  ${G.reveal.map((r,i)=>`<p><span class="badge ${G.players[i].color}">${i+1}</span> <b>${esc(G.players[i].name)}</b> — ${r.total} points <small class="muted">(buildings ${r.buildings}, hidden points ${r.vpDev}, awards ${r.awards})</small></p>`).join('')}
+  ${ROLE!=='remote'?'<button class="btn big" id="again">Play again</button> <button class="btn ghost" id="home">Home</button>':'<p class="muted">The table can start a rematch.</p>'}`,true);
+  if(ROLE!=='remote'){$('#again').onclick=playAgain;$('#home').onclick=()=>{closeModal();openKey=null;goHome()}}
+}
+function playAgain(){
+  if(ROLE==='remote')return;
+  closeModal();openKey=null;revealedSeat=null;
+  const order=shuffle([...Array(G.players.length).keys()]);
+  const seats=order.map(i=>G.seats[i]);
+  const nt={};order.forEach((o,n)=>{if(TOKENS[o]!==undefined)nt[n]=TOKENS[o]});
+  TOKENS=nt;if(LOBBY)LOBBY.tokens=TOKENS;
+  newGame(seats,G.coach);
+  UI.screen='game';postApply();
+}
+function goHome(){
+  try{localStorage.removeItem('hh-save')}catch(e){}
+  try{sessionStorage.removeItem('hh-join')}catch(e){}
+  leaveNet();openKey=null;revealedSeat=null;move=null;UI.screen='home';
+  $('#coachRoot').innerHTML='';renderHome();
+}
+function showMenu(){
+  modal(`<h2>Menu</h2>
+  <button class="btn ghost" id="mn-guide">How to play</button>
+  ${ROLE!=='remote'?`<button class="btn ghost" id="mn-coach">${G.coach?'Turn helper tips off':'Turn helper tips on'}</button>`:''}
+  ${ROLE!=='remote'?'<button class="btn ghost" id="mn-again">Restart (new board)</button>':''}
+  <button class="btn ghost" id="mn-home" style="color:#a04437">Leave game</button>`);
+  $('#mn-guide').onclick=()=>{closeModal();showGuide()};
+  const c=$('#mn-coach');if(c)c.onclick=()=>{G.coach=!G.coach;closeModal();postApply()};
+  const a=$('#mn-again');if(a)a.onclick=()=>{closeModal();playAgain()};
+  $('#mn-home').onclick=()=>{closeModal();goHome()};
+}
+
+/* ---------- coach ---------- */
+function coachDone(){try{return JSON.parse(localStorage.getItem('hh-coach-done')||'[]')}catch(e){return[]}}
+function dismissCoach(id){try{localStorage.setItem('hh-coach-done',JSON.stringify([...coachDone(),id]))}catch(e){}renderCoach()}
+function coachTip(){
+  if(!G||!G.coach||['over','lobby'].includes(G.phase))return null;
+  if(G.phase==='setup'&&actorDevice()){
+    if(G.awaitRoad)return{id:'setup-road',text:'Now tap a glowing route next to your new home. Routes are how you reach new corners later in the game.'};
+    return G.setupStep>=G.players.length
+      ?{id:'setup-home2',text:'Second home — this one pays out right away: you collect one card from each land it touches. Pick lands you’re missing.'}
+      :{id:'setup-home1',text:'Tap a glowing corner to place your first home. Strong corners touch three lands with different numbers — more dots under a number means it rolls more often.'};
+  }
+  if(G.phase==='roll'&&myTurnDevice()&&G.round<=2)return{id:'first-roll',text:'Tap Roll dice. Every home touching a land with the rolled number collects a card — you collect on everyone’s turns, not just your own.'};
+  if(G.phase==='action'&&myTurnDevice()&&G.round<=2)return{id:'first-action',text:'This is your action phase — everything is optional and repeatable: build routes and homes, buy development cards, or trade. Each button shows its cost. When you’re done, tap End turn.'};
+  if(G.phase==='action'&&myTurnDevice()&&G.round===3)return{id:'trade-tip',text:'Missing a resource? Bank trade swaps 4:1 (cheaper with harbors you’ve settled), or offer another player a deal — they answer privately.'};
+  if(G.phase==='robber'&&actorDevice())return{id:'robber',text:'Tap any other land to move the robber there. It blocks that land’s payouts, and you’ll steal one random card from a player beside it.'};
+  if(ROLE==='remote'&&MYSEAT!==null&&!myTurnDevice()&&G.phase!=='setup'&&G.round<=2)return{id:'watch',text:'This is your private screen — your cards update live below. Nobody else can see them.'};
+  return null;
+}
+function renderCoach(){
+  const root=$('#coachRoot');if(!root)return;
+  const t=UI.screen==='game'?coachTip():null;
+  if(!t||coachDone().includes(t.id)){root.innerHTML='';return}
+  root.innerHTML=`<div class="coach"><span class="bulb">${BULB}</span><div><p>${t.text}</p><button class="btn soft small" id="coachOk">Got it</button></div></div>`;
+  $('#coachOk').onclick=()=>dismissCoach(t.id);
+}
+
+/* ---------- guide ---------- */
+function showGuide(){
+  const tabs=[
+    ['Goal',`<h3>Reach 10 points first</h3><p class="tip">Everything you do feeds one goal: <b>be the first to 10 victory points</b> — and you win the moment you get there on your own turn.</p>
+    <ul><li>🏠 Each <b>home</b> = 1 point</li><li>🏛️ Each <b>city</b> = 2 points</li><li>⭐ <b>Longest Route</b> or <b>Largest Force</b> = 2 points each</li><li>🂠 Some development cards hide a point</li></ul>`],
+    ['Your turn',`<h3>Three simple beats</h3>
+    <ol><li><b>Roll</b> the dice. The number decides which lands pay out — every player with a home on a paying land collects.</li>
+    <li><b>Do things</b> in any order, as often as you can afford: build, trade, buy or play a development card.</li>
+    <li><b>End turn</b> and pass the dice.</li></ol>
+    <p class="tip">You collect resources on <i>everyone’s</i> rolls. Even when it’s not your turn, you’re in the game.</p>`],
+    ['Building',`<h3>What things cost</h3>
+    <div class="cost-table">
+      <span class="what">Route</span><span class="ics">${RSVG.wood}${RSVG.brick}</span><span class="vp">—</span>
+      <span class="what">Home</span><span class="ics">${RSVG.wood}${RSVG.brick}${RSVG.sheep}${RSVG.wheat}</span><span class="vp">1 VP</span>
+      <span class="what">City</span><span class="ics">${RSVG.wheat}${RSVG.wheat}${RSVG.ore}${RSVG.ore}${RSVG.ore}</span><span class="vp">2 VP</span>
+      <span class="what">Dev card</span><span class="ics">${RSVG.sheep}${RSVG.wheat}${RSVG.ore}</span><span class="vp">?</span>
+    </div>
+    <ul><li>Routes must connect to your own network.</li><li>Homes must touch one of your routes, and can never sit next to another home or city — one empty corner between, always.</li><li>Cities replace your own homes and collect double.</li></ul>`],
+    ['Dev cards',`<h3>Little surprises</h3>
+    <ul><li><b>Knight</b> — move the robber and rob a neighbour. The only card you may play <i>before</i> rolling. Three played Knights = Largest Force.</li>
+    <li><b>Road Builder</b> — two free routes.</li>
+    <li><b>Year of Plenty</b> — take any two resources from the bank.</li>
+    <li><b>Monopoly</b> — name a resource; every opponent hands over all of theirs.</li>
+    <li><b>Victory Point</b> — a hidden point, counted automatically.</li></ul>
+    <p class="tip">One card per turn, and never on the turn you bought it (hidden points excepted).</p>`],
+    ['The robber',`<h3>Rolling a 7</h3>
+    <ol><li>Nobody collects resources.</li><li>Anyone holding <b>more than 7 cards</b> discards half (rounded down) — privately.</li><li>The roller moves the robber to any land and steals a random card from a player beside it.</li></ol>
+    <p>While the robber sits on a land, that land pays nothing.</p>`],
+    ['Trading',`<h3>Never get stuck</h3>
+    <ul><li><b>Bank</b>: give 4 identical cards, take any 1.</li><li><b>Harbors</b>: settle a coastal harbor corner to improve your rate — 3:1, or 2:1 for its pictured resource.</li><li><b>Players</b>: on your turn, offer any deal to another player. They accept or decline on their own screen — hands stay secret.</li></ul>`],
+    ['Winning',`<h3>The two awards</h3>
+    <ul><li><b>Longest Route</b> — first continuous route of 5+. Stolen only by building a strictly longer one.</li><li><b>Largest Force</b> — first to 3 played Knights, same rule.</li></ul>
+    <p class="tip">Points from hidden cards count silently — a player on 8 visible points might already have won the moment their turn starts. Watch them.</p>`],
+  ];
+  let cur=0;
+  const draw=()=>{
+    modal(`<div class="guide"><h2>How to play</h2>
+    <div class="guide-tabs">${tabs.map((t,i)=>`<button class="gtab ${i===cur?'on':''}" data-t="${i}">${t[0]}</button>`).join('')}</div>
+    ${tabs[cur][1]}
+    <p style="margin-top:18px"><button class="gtab" id="gprev" ${cur===0?'disabled':''}>← ${cur>0?tabs[cur-1][0]:''}</button> <button class="gtab on" id="gnext">${cur<tabs.length-1?tabs[cur+1][0]+' →':'Done'}</button></p></div>`);
+    $$('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;draw()});
+    $('#gprev').onclick=()=>{if(cur>0){cur--;draw()}};
+    $('#gnext').onclick=()=>{if(cur<tabs.length-1){cur++;draw()}else closeModal()};
+  };
+  draw();
+}
+
+/* ---------- home & setup screens ---------- */
+function heroArt(){
+  const hex=(x,y,s,fill,art)=>`<g transform="translate(${x} ${y}) scale(${s})"><polygon points="0,-52 45,-26 45,26 0,52 -45,26 -45,-26" fill="${fill}" stroke="#f6efdd" stroke-width="5" stroke-linejoin="round"/>${art||''}</g>`;
+  return `<svg class="hero-art" viewBox="0 0 980 300" aria-hidden="true">
+  <ellipse cx="490" cy="290" rx="520" ry="90" fill="#74a9be" opacity=".35"/>
+  <ellipse cx="490" cy="300" rx="420" ry="70" fill="#5e97ad" opacity=".25"/>
+  <path d="M180 250 q14 -12 28 0 t28 0" stroke="#ffffff88" stroke-width="3" fill="none"/>
+  <path d="M740 262 q14 -12 28 0 t28 0" stroke="#ffffff88" stroke-width="3" fill="none"/>
+  ${hex(380,170,1,'#3f7a50','<path d="M0 -30 L16 -2 L-16 -2 Z" fill="#2a5f3b"/><path d="M0 -16 L20 14 L-20 14 Z" fill="#357049"/><rect x="-3" y="14" width="6" height="12" rx="2" fill="#5d4030"/>')}
+  ${hex(490,120,1.12,'#d8a844','<g transform="translate(0 -4)"><path d="M0 26 C -2 8 -2 -8 0 -26" stroke="#7c5d18" stroke-width="3.2" fill="none"/><ellipse cx="-7" cy="-14" rx="6" ry="3.4" transform="rotate(-38 -7 -14)" fill="#f7e6ae"/><ellipse cx="7" cy="-14" rx="6" ry="3.4" transform="rotate(38 7 -14)" fill="#f7e6ae"/><ellipse cx="-7" cy="0" rx="6" ry="3.4" transform="rotate(-38 -7 0)" fill="#f7e6ae"/><ellipse cx="7" cy="0" rx="6" ry="3.4" transform="rotate(38 7 0)" fill="#f7e6ae"/></g>')}
+  ${hex(600,180,.95,'#ba6f4f','<rect x="-24" y="-4" width="21" height="12" rx="2.5" fill="#8f4934" stroke="#e3c4a2" stroke-width="1.6"/><rect x="2" y="-4" width="21" height="12" rx="2.5" fill="#8f4934" stroke="#e3c4a2" stroke-width="1.6"/><rect x="-11" y="-18" width="21" height="12" rx="2.5" fill="#a3543c" stroke="#e3c4a2" stroke-width="1.6"/>')}
+  <g transform="translate(488 96)"><path d="M-13 14 v-11 l13 -12 13 12 v11 z" fill="#c05a50" stroke="#fffdf9" stroke-width="2.6" stroke-linejoin="round"/><path d="M-16 3 l16 -14.5 16 14.5 z" fill="#8f423b"/></g>
+  </svg>`;
+}
+const GLYPHS={
+  table:'<svg viewBox="0 0 24 24" fill="none" stroke="#3e6b64" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21 h8 M12 17 v4"/></svg>',
+  host:'<svg viewBox="0 0 24 24" fill="none" stroke="#3e6b64" stroke-width="1.8"><rect x="2" y="6" width="13" height="10" rx="2"/><rect x="17" y="8" width="5" height="10" rx="1.6"/><path d="M19.5 15.6 h.01"/></svg>',
+  join:'<svg viewBox="0 0 24 24" fill="none" stroke="#3e6b64" stroke-width="1.8"><rect x="8" y="3" width="8" height="18" rx="2.4"/><path d="M12 18 h.01 M2 12 h6 m0 0 -2.4 -2.4 M8 12 l-2.4 2.4"/></svg>',
+};
+function renderHome(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('hh-save'))}catch(e){}
+  $('#coachRoot').innerHTML='';
+  $('#app').innerHTML=`<div class="hero"><div class="hero-sky"></div>${heroArt()}
+  <h1 class="wordmark">Harbor <span class="amp">&amp;</span> Hills</h1>
+  <p class="tagline">Settle the island, trade sharp, reach ten points first.<br><span class="muted" style="font-size:.85em">3–4 friends · one screen for the board · phones for your cards</span></p>
+  <div class="mode-row">
+    <button class="mode" id="m-host"><span class="glyph">${GLYPHS.host}</span><h3>Play with phones</h3><p>This screen shows the board. Everyone joins with a code and plays from their own phone — cards stay private, no passing.</p></button>
+    <button class="mode" id="m-join"><span class="glyph">${GLYPHS.join}</span><h3>Join a game</h3><p>Got a code from the host? Jump into your seat and play from this device.</p></button>
+    <button class="mode" id="m-local"><span class="glyph">${GLYPHS.table}</span><h3>Pass &amp; play</h3><p>Everyone shares this one device and passes it around. Works fully offline.</p></button>
+  </div>
+  <div class="hero-foot">
+    <button class="btn ghost" id="m-how">How to play</button>
+    ${saved&&saved.G?'<button class="btn gold" id="m-resume">Resume last game</button>':''}
+  </div></div>`;
+  $('#m-local').onclick=()=>{UI.screen='local-setup';renderAll()};
+  $('#m-host').onclick=()=>{UI.screen='host-lobby';hostRoom(4)};
+  $('#m-join').onclick=()=>{UI.screen='join';ROOM=null;renderAll()};
+  $('#m-how').onclick=showGuide;
+  const rs=$('#m-resume');if(rs)rs.onclick=()=>resumeSaved(saved);
+}
+function resumeSaved(saved){
+  if(!saved||!saved.G)return;
+  G=saved.G;revealedSeat=null;openKey=null;move=null;seenRoll=G.rollSeq;
+  if(saved.ROLE==='host'&&saved.ROOM){
+    ROLE='host';ROOM=saved.ROOM;TOKENS=saved.tokens||{};
+    LOBBY={n:G.players.length,seats:[],started:true,tokens:TOKENS};
+    NET=mqttClient({onMessage:hostMsg,onStatus:s=>{CONN=s;if(s==='on'){NET.subscribe(tp()+'/act');broadcast()}renderAll()}});
+    NET.subscribe(tp()+'/act');
+  }else{ROLE='local'}
+  UI.screen='game';renderAll();
+}
+function renderLocalSetup(){
+  let n=+(sessionStorage.getItem('hh-n')||3);
+  const draw=()=>{
+    $('#app').innerHTML=`<div class="screen-center"><section class="sheet-panel">
+    <h2>Pass &amp; play</h2><p class="muted">One device, passed around. A privacy screen guards every hand-off.</p>
+    <p><button class="btn ${n===3?'':'ghost'}" id="n3">3 players</button> <button class="btn ${n===4?'':'ghost'}" id="n4">4 players</button></p>
+    <div id="names">${[...Array(n)].map((_,i)=>`<div class="player-row"><span class="badge ${COLORS[i]}">${i+1}</span><input maxlength="18" value="Player ${i+1}" aria-label="Player ${i+1} name"></div>`).join('')}</div>
+    <p><label><input type="checkbox" id="coach" checked> Guide new players through their first turns</label></p>
+    <p><button class="btn big" id="begin">Start game</button> <button class="btn ghost" id="back">Back</button></p>
+    </section></div>`;
+    $('#n3').onclick=()=>{n=3;sessionStorage.setItem('hh-n',3);draw()};
+    $('#n4').onclick=()=>{n=4;sessionStorage.setItem('hh-n',4);draw()};
+    $('#back').onclick=goHome;
+    $('#begin').onclick=()=>{
+      const names=$$('#names input').map((x,i)=>x.value.trim().slice(0,18)||('Player '+(i+1)));
+      const seats=shuffle(names.map(name=>({kind:'table',name})));
+      ROLE='local';revealedSeat=null;openKey=null;
+      newGame(seats,$('#coach').checked);
+      UI.screen='game';postApply();
+    };
+  };
+  draw();
+}
+function renderHostLobby(){
+  if(!LOBBY)return renderHome();
+  const url=location.origin.startsWith('http')?location.origin+location.pathname:'';
+  $('#app').innerHTML=`<div class="screen-center"><section class="sheet-panel">
+  <h2>Table ready <span class="pill" style="float:right"><span class="conn-dot ${CONN==='on'?'on':''}"></span> ${CONN==='on'?'online':'connecting…'}</span></h2>
+  <p class="muted">Players open the game on their phone, tap <b>Join a game</b>, and enter this code:</p>
+  <div class="roomcode">${ROOM}</div>
+  ${url?`<p class="joinurl">${esc(url)}#${ROOM}</p>`:''}
+  <p><button class="btn ghost small" id="pcount">Switch to ${LOBBY.n===4?3:4} players</button></p>
+  <div id="seatlist">${LOBBY.seats.map((s,i)=>`<div class="player-row"><span class="badge ${COLORS[i]}">${i+1}</span>
+    ${s.kind==='remote'?`<b>${esc(s.name)}</b><span class="seat-status on">📱 joined</span>`
+    :s.kind==='table'?`<input data-name="${i}" maxlength="18" value="${esc(s.name)}"><span class="seat-status">on this screen</span><button class="btn ghost small" data-open="${i}">Free up</button>`
+    :`<span class="muted" style="flex:1">Waiting for a phone…</span><button class="btn ghost small" data-table="${i}">Play on this screen</button>`}
+  </div>`).join('')}</div>
+  <p><label><input type="checkbox" id="coach" checked> Guide new players through their first turns</label></p>
+  <p><button class="btn big" id="start">Start game</button> <button class="btn ghost" id="back">Cancel</button></p>
+  <p class="muted" style="font-size:12.5px">Empty seats become pass-and-play seats on this screen. Needs internet (free public relay); everyone should be comfortable on WiFi or data.</p>
+  </section></div>`;
+  $('#pcount').onclick=()=>{
+    const n=LOBBY.n===4?3:4;
+    if(n>LOBBY.n)LOBBY.seats.push({name:'Player '+(LOBBY.n+1),kind:'open',tid:null});
+    else{const s=LOBBY.seats.pop();if(s.kind==='remote')delete TOKENS[LOBBY.seats.length]}
+    LOBBY.n=n;pushLobby();renderAll();
+  };
+  $$('[data-table]').forEach(b=>b.onclick=()=>{const i=+b.dataset.table;LOBBY.seats[i].kind='table';pushLobby();renderAll()});
+  $$('[data-open]').forEach(b=>b.onclick=()=>{const i=+b.dataset.open;LOBBY.seats[i].kind='open';LOBBY.seats[i].tid=null;delete TOKENS[i];pushLobby();renderAll()});
+  $$('[data-name]').forEach(inp=>inp.onchange=()=>{LOBBY.seats[+inp.dataset.name].name=inp.value.trim().slice(0,18)||('Player '+(+inp.dataset.name+1));pushLobby()});
+  $('#start').onclick=()=>{
+    revealedSeat=null;openKey=null;
+    hostStart($('#coach').checked);
+    UI.screen='game';renderAll();
+  };
+  $('#back').onclick=goHome;
+}
+function renderJoin(){
+  if(!ROOM){
+    $('#app').innerHTML=`<div class="screen-center"><section class="sheet-panel">
+    <h2>Join a game</h2><p class="muted">Enter the five-letter code shown on the table screen.</p>
+    <input class="code-input" id="code" maxlength="5" autocomplete="off" placeholder="ABCDE">
+    <p style="margin-top:16px"><button class="btn big" id="go">Join</button> <button class="btn ghost" id="back">Back</button></p>
+    </section></div>`;
+    const code=$('#code');code.focus();
+    const go=()=>{const c=code.value.trim().toUpperCase();if(c.length===5){UI.screen='join';joinRoom(c)}else toast('Codes are five characters.')};
+    $('#go').onclick=go;code.onkeydown=e=>{if(e.key==='Enter')go()};
+    $('#back').onclick=goHome;
+    return;
+  }
+  const conn=`<span class="pill" style="float:right"><span class="conn-dot ${CONN==='on'?'on':''}"></span> ${CONN==='on'?'online':'connecting…'}</span>`;
+  if(!G){
+    $('#app').innerHTML=`<div class="screen-center"><section class="sheet-panel"><h2>Joining ${ROOM} ${conn}</h2><p class="muted">Looking for the table… make sure the host screen is open.</p><p><button class="btn ghost" id="back">Back</button></p></section></div>`;
+    $('#back').onclick=goHome;return;
+  }
+  if(G.phase==='lobby'){
+    const myTid=TOKEN.slice(0,8);
+    const mine=G.lobby.seats.findIndex(s=>s.tid===myTid);
+    let name='';try{name=localStorage.getItem('hh-name')||''}catch(e){}
+    $('#app').innerHTML=`<div class="screen-center"><section class="sheet-panel">
+    <h2>Room ${ROOM} ${conn}</h2>
+    ${mine>=0?`<div class="notice">You’re in as <b>${esc(G.lobby.seats[mine].name)}</b> — waiting for the host to start.</div>`
+    :`<p><label>Your name<br><input id="jname" maxlength="18" value="${esc(name)}" placeholder="Your name" style="width:100%"></label></p><p class="muted">Pick a free seat:</p>`}
+    <div>${G.lobby.seats.map((s,i)=>`<div class="player-row"><span class="badge ${COLORS[i]}">${i+1}</span>
+      ${s.kind==='remote'?`<b>${esc(s.name)}</b><span class="seat-status on">${s.tid===myTid?'you':'📱 taken'}</span>`
+      :s.kind==='table'?`<b>${esc(s.name)}</b><span class="seat-status">on the table screen</span>`
+      :(mine<0?`<button class="btn small" data-claim="${i}">Take this seat</button>`:`<span class="muted">open</span>`)}
+    </div>`).join('')}</div>
+    <p><button class="btn ghost" id="back">Leave</button></p>
+    </section></div>`;
+    $$('[data-claim]').forEach(b=>b.onclick=()=>{
+      const nm=($('#jname').value.trim()||'Player').slice(0,18);
+      try{localStorage.setItem('hh-name',nm)}catch(e){}
+      claimSeat(+b.dataset.claim,nm);
+    });
+    $('#back').onclick=goHome;
+    return;
+  }
+  UI.screen='game';renderGame();
+}
+
+/* ---------- boot ---------- */
+window.__hh={get G(){return G},set G(v){G=v},get move(){return move},set move(v){move=v},get ROLE(){return ROLE},set ROLE(v){ROLE=v},makeTiles,valid68,newGame,apply,act,legalSettlement,legalRoad,roadLen,rewards,produce,totalVP,publicVP,bankRate,renderAll,renderGame,hostRoom,joinRoom,mqttClient,closeModal,actorSeat,playableDev};
+(function boot(){
+  const h=location.hash.match(/^#([A-HJ-NP-Z2-9]{5})$/i);
+  if(h){UI.screen='join';joinRoom(h[1]);return}
+  try{
+    const j=JSON.parse(sessionStorage.getItem('hh-join'));
+    if(j&&j.room){UI.screen='join';joinRoom(j.room,j.token);return}
+  }catch(e){}
+  renderHome();
+})();
+</script></body></html>
