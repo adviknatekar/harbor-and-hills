@@ -927,7 +927,8 @@ function actionButtonsHTML(){
     if(t&&t.kind==='remote'&&['roll','action'].includes(G.phase))return `<div class="notice">${esc(G.players[G.turn].name)} is playing from their phone.</div>`;
   }
   if(ROLE==='remote'&&!myTurnDevice()){
-    return `<div class="notice">Waiting for ${esc(G.players[G.turn].name)}… Your cards stay live below.</div>`;
+    const who=G.players[actorSeat()]||G.players[G.turn];
+    return `<div class="notice">Waiting for ${esc(who.name)}… Your cards stay live below.</div>`;
   }
   if(!myTurnDevice())return `<div class="notice">${esc(phaseHint())}.</div>`;
   const p=G.players[G.turn],pre=G.phase==='roll';
