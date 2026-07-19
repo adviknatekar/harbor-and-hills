@@ -47,6 +47,8 @@ label{font-weight:600}
 .muted{color:var(--muted)}
 .card-icons svg{width:16px;height:16px;vertical-align:-3px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#233c39;color:#fff;padding:11px 18px;border-radius:12px;z-index:60;box-shadow:var(--shadow);font-weight:600;animation:toastIn .25s ease}
+.verbar{position:fixed;top:0;left:0;right:0;z-index:70;background:#b98f1f;color:#fff;text-align:center;padding:10px 14px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-sm)}
+.verbar small{font-weight:600;opacity:.9}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}}
 
 /* ---------- start screen ---------- */
@@ -225,8 +227,10 @@ label{font-weight:600}
 <div id="modalRoot"></div>
 <div id="coachRoot"></div>
 <div id="toastRoot"></div>
+<div id="verRoot"></div>
 <script>
 'use strict';
+const VERSION=3; // bump on every deploy — devices compare over the wire and prompt stale ones to reload
 /* ================= utilities & icons ================= */
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -706,6 +710,7 @@ function apply(seat,a){
 function pubState(){
   const {deck,...rest}=G;
   return JSON.stringify({...rest,
+    v:VERSION,
     acked:ACKS,
     deckCount:G.deck.length,
     players:G.players.map(p=>({name:p.name,color:p.color,knights:p.knights,roads:p.roads,settles:p.settles,cities:p.cities,resCount:sum(p.res),devCount:p.dev.length})),
@@ -728,7 +733,7 @@ function act(a,seatOverride){
     // reliable-ish delivery: resend until the host's state broadcast acks this id
     if(PENDING)clearTimeout(PENDING.t);
     const id='a'+randCode(10);
-    PENDING={id,msg:JSON.stringify({seat:MYSEAT,token:TOKEN,id,a}),tries:0,t:null};
+    PENDING={id,msg:JSON.stringify({v:VERSION,seat:MYSEAT,token:TOKEN,id,a}),tries:0,t:null};
     sendPending();
     return;
   }
@@ -748,6 +753,19 @@ let TOKENS={};       // host: seat index -> full client token
 let ACKS={};         // host: token prefix -> last processed action id (dedup + client ack)
 let PENDING=null;    // remote: action awaiting host acknowledgement (resent until acked)
 let CONN='off';      // broker connection status for status dot
+let STALE=false;     // a newer build was seen on the wire — this device must reload
+
+function markStale(){if(STALE)return;STALE=true;renderVerBar()}
+function renderVerBar(){
+  const r=$('#verRoot');if(!r)return;
+  r.innerHTML=STALE?`<div class="verbar" id="verReload">The game got an update — tap here to reload. <small>You’ll rejoin automatically.</small></div>`:'';
+  const b=$('#verReload');if(b)b.onclick=reloadForUpdate;
+}
+function reloadForUpdate(){
+  try{if(ROLE!=='remote'&&G)sessionStorage.setItem('hh-autoresume','1')}catch(e){}
+  location.href=location.pathname+'?v='+Math.floor(Math.random()*1e9)+location.hash; // cache-bust
+}
+function checkVer(v){if(typeof v==='number'&&v>VERSION)markStale()}
 
 function hostRoom(n){
   ROLE='host';ROOM=randCode(5);TOKENS={};ACKS={};PENDING=null;G=null;
@@ -776,12 +794,13 @@ function startHostNet(){
 function pushLobby(){
   if(!NET)return;
   if(G)broadcast();
-  else NET.publish(tp()+'/pub',JSON.stringify({phase:'lobby',lobby:{n:LOBBY.n,seats:LOBBY.seats},acked:ACKS}),true);
+  else NET.publish(tp()+'/pub',JSON.stringify({v:VERSION,phase:'lobby',lobby:{n:LOBBY.n,seats:LOBBY.seats},acked:ACKS}),true);
 }
 function hostMsg(topic,payload){
   if(topic!==tp()+'/act')return;
   let m;try{m=JSON.parse(payload)}catch(e){return}
   if(!m||!m.a||typeof m.token!=='string')return;
+  checkVer(m.v); // a phone on a newer build than this table
   const tid=m.token.slice(0,8);
   // duplicate (client resend): don't reapply — but re-broadcast, their state update may have been lost
   if(m.id&&ACKS[tid]===m.id){pushLobby();return}
@@ -834,6 +853,7 @@ function joinRoom(code,rejoinToken){
 function clientMsg(topic,payload){
   let m;try{m=JSON.parse(payload)}catch(e){return}
   if(topic===tp()+'/pub'){
+    checkVer(m.v); // the table runs a newer build than this phone
     if(PENDING&&m.acked&&m.acked[TOKEN.slice(0,8)]===PENDING.id){clearTimeout(PENDING.t);PENDING=null}
     G=m;
     if(G.phase!=='lobby'&&G.seats){
@@ -1150,7 +1170,7 @@ function tablePrompt(){
   if(G.trade){
     const t=G.trade;
     if(seatIsHere(t.to))return{key:tradeKey(t),open:()=>handoffScreen(G.players[t.to].name,`${G.players[t.from].name} offers you a trade.`,tradeRespondModal)};
-    return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[t.to].name)} is deciding privately…</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'},t.from)}};
+    return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[t.to].name)} is deciding privately…</p><p class="muted">No answer? Ask them to wake their phone — the offer pops up there.</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'},t.from)}};
   }
   if((G.phase==='robber'||G.phase==='steal')&&seatIsHere(G.turn)&&revealedSeat!==G.turn)
     return{key:'rob-'+G.rollSeq+'-'+G.phase,open:()=>handoffScreen(G.players[G.turn].name,'The robber awaits your orders.',()=>{revealedSeat=G.turn;renderGame()})};
@@ -1163,7 +1183,7 @@ function phonePrompt(){
   if(MYSEAT===null)return null;
   if(G.phase==='discard'&&G.discards[MYSEAT])return{key:'discard-'+MYSEAT+'-'+G.rollSeq,open:()=>discardModal(MYSEAT,G.discards[MYSEAT])};
   if(G.trade&&G.trade.to===MYSEAT)return{key:tradeKey(G.trade),open:tradeRespondModal};
-  if(G.trade&&G.trade.from===MYSEAT)return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[G.trade.to].name)} is deciding privately…</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'})}};
+  if(G.trade&&G.trade.from===MYSEAT)return{key:'tradewait',open:()=>{modal(`<h2>Offer sent</h2><p>${esc(G.players[G.trade.to].name)} is deciding privately…</p><p class="muted">No answer? Ask them to wake their phone — the offer pops up there.</p><button class="btn ghost" id="cxl">Withdraw offer</button>`,true);$('#cxl').onclick=()=>act({type:'cancelTrade'})}};
   if(G.phase==='steal'&&G.turn===MYSEAT)return{key:'steal-'+G.rollSeq,open:stealModal};
   return null;
 }
@@ -1477,6 +1497,13 @@ window.addEventListener('focus',()=>{if(NET)NET.kick()});
   try{
     const j=JSON.parse(sessionStorage.getItem('hh-join'));
     if(j&&j.room){UI.screen='join';joinRoom(j.room,j.token);return}
+  }catch(e){}
+  try{ // host reloaded for an update: rejoin the running game without a click
+    if(sessionStorage.getItem('hh-autoresume')){
+      sessionStorage.removeItem('hh-autoresume');
+      const saved=JSON.parse(localStorage.getItem('hh-save'));
+      if(saved&&saved.G){resumeSaved(saved);return}
+    }
   }catch(e){}
   renderHome();
 })();
