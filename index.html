@@ -230,7 +230,7 @@ label{font-weight:600}
 <div id="verRoot"></div>
 <script>
 'use strict';
-const VERSION=3; // bump on every deploy — devices compare over the wire and prompt stale ones to reload
+const VERSION=4; // bump on every deploy — devices compare over the wire and prompt stale ones to reload
 /* ================= utilities & icons ================= */
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -1134,8 +1134,9 @@ function playerTradeModal(){
     let give=fresh(),ask=fresh();
     $$('[data-g]').forEach(x=>give[x.dataset.g]=Math.max(0,+x.value||0));
     $$('[data-a]').forEach(x=>ask[x.dataset.a]=Math.max(0,+x.value||0));
+    const to=+$('#target').value; // must be read BEFORE closeModal destroys the select
     if(!sum(give)||!sum(ask)||R.some(r=>give[r]>p.res[r]))return toast('Offer needs cards on both sides, from what you hold.');
-    closeModal();act({type:'offerTrade',to:+$('#target').value,give,ask});
+    closeModal();act({type:'offerTrade',to,give,ask});
   };
 }
 /* ---------- forced prompts (state-driven) ---------- */
