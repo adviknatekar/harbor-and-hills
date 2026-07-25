@@ -230,7 +230,7 @@ label{font-weight:600}
 <div id="verRoot"></div>
 <script>
 'use strict';
-const VERSION=4; // bump on every deploy — devices compare over the wire and prompt stale ones to reload
+const VERSION=5; // bump on every deploy — devices compare over the wire and prompt stale ones to reload
 /* ================= utilities & icons ================= */
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -712,6 +712,7 @@ function pubState(){
   return JSON.stringify({...rest,
     v:VERSION,
     acked:ACKS,
+    reseat:RESEAT,
     deckCount:G.deck.length,
     players:G.players.map(p=>({name:p.name,color:p.color,knights:p.knights,roads:p.roads,settles:p.settles,cities:p.cities,resCount:sum(p.res),devCount:p.dev.length})),
   });
@@ -752,6 +753,7 @@ function sendPending(){
 let TOKENS={};       // host: seat index -> full client token
 let ACKS={};         // host: token prefix -> last processed action id (dedup + client ack)
 let PENDING=null;    // remote: action awaiting host acknowledgement (resent until acked)
+let RESEAT=null;     // host: seat index armed to accept a new phone (dead battery, cleared browser)
 let CONN='off';      // broker connection status for status dot
 let STALE=false;     // a newer build was seen on the wire — this device must reload
 
@@ -824,6 +826,16 @@ function hostMsg(topic,payload){
     mark();pushLobby();renderAll();
     return;
   }
+  // a phone that lost its identity (flat battery, cleared browser) taking its seat back.
+  // Only valid while the table has armed that seat, so a stranger with the code can't grab a hand.
+  if(m.a.type==='resume'){
+    if(G&&RESEAT!==null&&RESEAT===m.a.seat&&G.seats[RESEAT]&&G.seats[RESEAT].kind==='remote'){
+      TOKENS[RESEAT]=m.token;G.seats[RESEAT].tid=tid;
+      log(G.players[RESEAT].name+' is back on a phone.');
+      RESEAT=null;mark();postApply();return;
+    }
+    mark();if(G)broadcast();return;
+  }
   // in-game actions: token must match claimed seat
   if(!G)return;
   if(typeof m.seat==='number'&&G.seats[m.seat]&&G.seats[m.seat].kind==='remote'&&TOKENS[m.seat]===m.token){
@@ -837,15 +849,20 @@ function hostStart(coach){
   let order=shuffle([...Array(LOBBY.n).keys()]);
   let seats=order.map(i=>{let s=LOBBY.seats[i];return{kind:s.kind==='remote'?'remote':'table',name:s.name,tid:s.tid}});
   let newTokens={};order.forEach((oldI,newI)=>{if(TOKENS[oldI]!==undefined)newTokens[newI]=TOKENS[oldI]});
-  TOKENS=newTokens;LOBBY.started=true;LOBBY.tokens=TOKENS;
+  TOKENS=newTokens;LOBBY.started=true;LOBBY.tokens=TOKENS;RESEAT=null;
   newGame(seats,coach);
   postApply();
 }
 
+/* A phone's seat identity must outlive its battery, so it lives in localStorage, not
+   sessionStorage: a dead phone loses the whole browser session but keeps localStorage. */
+function savedJoin(){try{const j=JSON.parse(localStorage.getItem('hh-join')||'null');return j&&j.room?j:null}catch(e){return null}}
+function tokenFor(room){const j=savedJoin();return j&&j.room===room?j.token:null}
+
 function joinRoom(code,rejoinToken){
   ROLE='remote';ROOM=code.toUpperCase();G=null;PRIV=null;MYSEAT=null;
-  TOKEN=rejoinToken||('t'+randCode(12));
-  try{sessionStorage.setItem('hh-join',JSON.stringify({room:ROOM,token:TOKEN}))}catch(e){}
+  TOKEN=rejoinToken||tokenFor(ROOM)||('t'+randCode(12));
+  try{localStorage.setItem('hh-join',JSON.stringify({room:ROOM,token:TOKEN}))}catch(e){}
   NET=mqttClient({url:brokerForCode(ROOM),onMessage:clientMsg,onStatus:s=>{CONN=s;renderAll()}});
   NET.subscribe(tp()+'/pub');
   renderAll();
@@ -997,9 +1014,15 @@ function actionButtonsHTML(){
 function trayHTML(){
   const vs=viewSeat();
   if(vs===null){
+    if(ROLE==='remote'){
+      // G is here but no seat carries this phone's token: this device is not a known player
+      const rs=G.reseat;
+      if(typeof rs==='number'&&G.players[rs])
+        return `<div class="watch-note">Seat held for <b>${esc(G.players[rs].name)}</b> — <button class="btn small" id="takeSeat">that's me, let me in</button></div>`;
+      return `<div class="watch-note">This phone isn’t recognised as a player. On the table screen tap ☰ → “A phone dropped out”, pick your name, then come back here.</div>`;
+    }
     const allRemote=G.seats.every(s=>s.kind==='remote');
-    const msg=ROLE==='remote'?'Connecting to your seat…':(allRemote?'Players see their own cards on their phones.':'Hands stay private — phones and the pass screen reveal them.');
-    return `<div class="watch-note">${msg}</div>`;
+    return `<div class="watch-note">${allRemote?'Players see their own cards on their phones.':'Hands stay private — phones and the pass screen reveal them.'}</div>`;
   }
   const p=G.players[vs];
   if(!p.res)return `<div class="watch-note">Loading your hand…</div>`;
@@ -1063,6 +1086,7 @@ function wireGame(){
   on('b-trade',playerTradeModal);
   on('b-end',()=>{move=null;act({type:'endTurn'})});
   on('devPeek',devPeek);
+  on('takeSeat',()=>act({type:'resume',seat:G.reseat}));
 }
 function toggleMove(m,hint){move=(move===m)?null:m;renderGame();if(move)toast(hint)}
 function nodeClick(i){
@@ -1230,7 +1254,7 @@ function victoryModal(){
 }
 function playAgain(){
   if(ROLE==='remote')return;
-  closeModal();openKey=null;revealedSeat=null;
+  closeModal();openKey=null;revealedSeat=null;RESEAT=null; // seats reshuffle: a held index would point at the wrong player
   const order=shuffle([...Array(G.players.length).keys()]);
   const seats=order.map(i=>G.seats[i]);
   const nt={};order.forEach((o,n)=>{if(TOKENS[o]!==undefined)nt[n]=TOKENS[o]});
@@ -1240,20 +1264,34 @@ function playAgain(){
 }
 function goHome(){
   try{localStorage.removeItem('hh-save')}catch(e){}
-  try{sessionStorage.removeItem('hh-join')}catch(e){}
-  leaveNet();openKey=null;revealedSeat=null;move=null;UI.screen='home';
+  try{localStorage.removeItem('hh-join')}catch(e){}
+  leaveNet();RESEAT=null;openKey=null;revealedSeat=null;move=null;UI.screen='home';
   $('#coachRoot').innerHTML='';renderHome();
 }
 function showMenu(){
   modal(`<h2>Menu</h2>
   <button class="btn ghost" id="mn-guide">How to play</button>
   ${ROLE!=='remote'?`<button class="btn ghost" id="mn-coach">${G.coach?'Turn helper tips off':'Turn helper tips on'}</button>`:''}
+  ${ROLE==='host'&&G.seats.some(s=>s.kind==='remote')?'<button class="btn ghost" id="mn-reseat">A phone dropped out…</button>':''}
   ${ROLE!=='remote'?'<button class="btn ghost" id="mn-again">Restart (new board)</button>':''}
   <button class="btn ghost" id="mn-home" style="color:#a04437">Leave game</button>`);
   $('#mn-guide').onclick=()=>{closeModal();showGuide()};
   const c=$('#mn-coach');if(c)c.onclick=()=>{G.coach=!G.coach;closeModal();postApply()};
   const a=$('#mn-again');if(a)a.onclick=()=>{closeModal();playAgain()};
+  const r=$('#mn-reseat');if(r)r.onclick=()=>{closeModal();reseatModal()};
   $('#mn-home').onclick=()=>{closeModal();goHome()};
+}
+/* Table screen: hand a seat back to a phone that lost its identity entirely. */
+function reseatModal(){
+  const rows=G.seats.map((s,i)=>s.kind!=='remote'?'':
+    `<button class="btn ghost" data-reseat="${i}"><span class="badge ${G.players[i].color}">${i+1}</span> ${esc(G.players[i].name)}</button>`).join('');
+  modal(`<h2>Let a phone back in</h2>
+  <p class="muted">Most phones get their own seat back on their own — just reopen room <b>${ROOM}</b>. Use this only when that fails (phone wiped, different phone, private tab).</p>
+  ${RESEAT!==null?`<p class="notice">Holding <b>${esc(G.players[RESEAT].name)}</b>’s seat — on their phone, open room ${ROOM} and tap “that’s me”.</p>`:'<p class="muted">Whose seat?</p>'}
+  ${rows}
+  ${RESEAT!==null?'<button class="btn ghost" id="rs-cancel">Stop holding</button>':''}`);
+  $$('[data-reseat]').forEach(b=>b.onclick=()=>{RESEAT=+b.dataset.reseat;closeModal();postApply();toast('Now open room '+ROOM+' on their phone.')});
+  const c=$('#rs-cancel');if(c)c.onclick=()=>{RESEAT=null;closeModal();postApply()};
 }
 
 /* ---------- coach ---------- */
@@ -1496,8 +1534,8 @@ window.addEventListener('focus',()=>{if(NET)NET.kick()});
   const h=location.hash.match(/^#([A-HJ-NP-Z2-9]{5})$/i);
   if(h){UI.screen='join';joinRoom(h[1]);return}
   try{
-    const j=JSON.parse(sessionStorage.getItem('hh-join'));
-    if(j&&j.room){UI.screen='join';joinRoom(j.room,j.token);return}
+    const j=savedJoin();
+    if(j){UI.screen='join';joinRoom(j.room,j.token);return}
   }catch(e){}
   try{ // host reloaded for an update: rejoin the running game without a click
     if(sessionStorage.getItem('hh-autoresume')){
